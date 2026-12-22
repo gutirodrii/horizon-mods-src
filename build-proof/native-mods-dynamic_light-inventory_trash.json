@@ -1,0 +1,42 @@
+{
+  "base": "nightly-2026-12-20-c666da0",
+  "horizon": "c666da0ce8ba97d5542e9d321d40f9df10455e29",
+  "horizon_mixins": "e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+  "rust": "1.99.1",
+  "profile": "optimized",
+  "route": "prebuilt-api",
+  "left_out": [],
+  "target": "client",
+  "rust_target": "x86_64-pc-windows-gnu",
+  "secs": 13,
+  "mods": [
+    {
+      "id": "dynamic_light",
+      "version": "0.1.0",
+      "sha256": "c5207f6f1ba9012370c1a17cf43ec0a13012f588b569cf7fe20b69276cf52a97",
+      "internals": []
+    },
+    {
+      "id": "inventory_trash",
+      "version": "0.1.0",
+      "sha256": "0bb77c18a2d302edaa11d3a5b4cad981c6d23dacd02be70f234b8898e1a09c7f",
+      "internals": []
+    }
+  ],
+  "libraries": [
+    {
+      "file": "mod_dynamic_light.dll",
+      "sha256": "1118365690975f51393560537697e606315348269534efd47b1993da6d64d0e4",
+      "kind": "mod",
+      "mod": "dynamic_light",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 dynamic_light 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_inventory_trash.dll",
+      "sha256": "b002e09afbfbfe710897521a9b713868dd612111ccb4ea42e8e07ff367621174",
+      "kind": "mod",
+      "mod": "inventory_trash",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 inventory_trash 0.1.0 1.99.1"
+    }
+  ]
+}
