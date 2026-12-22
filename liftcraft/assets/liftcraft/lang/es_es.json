@@ -1,0 +1,10 @@
+{
+  "block.liftcraft.elevator_core": "Motor de ascensor",
+  "block.liftcraft.elevator_platform": "Plataforma de ascensor",
+  "block.liftcraft.elevator_rail": "Guía de ascensor",
+  "block.liftcraft.elevator_glass": "Cristal de ascensor",
+  "block.liftcraft.elevator_door": "Puerta de ascensor",
+  "block.liftcraft.call_panel": "Panel de llamada",
+  "block.liftcraft.floor_selector": "Panel de control interior",
+  "item.liftcraft.elevator_linker": "Herramienta de vinculación"
+}

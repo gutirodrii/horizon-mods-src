@@ -1,0 +1,16 @@
+{
+  "item.mobs_arena.carne_prensada": "Pressed Flesh",
+  "item.mobs_arena.trofeo_zombie": "Zombie Trophy",
+  "item.mobs_arena.libro_arenas": "Book of the Arenas",
+  "block.mobs_arena.trofeo_zombie": "Zombie Trophy",
+  "item.mobs_arena.jugo_de_carne_podrida_bucket": "Bucket of Rotten Flesh Juice",
+  "block.mobs_arena.jugo_de_carne_podrida": "Rotten Flesh Juice",
+  "fluid.mobs_arena.jugo_de_carne_podrida": "Rotten Flesh Juice",
+  "item.mobs_arena.espada_de_hueso": "Bone Sword",
+  "item.mobs_arena.hueso_gigante": "Giant Bone",
+  "item.mobs_arena.fragmento_de_medula": "Marrow Fragment",
+  "block.mobs_arena.medula_osea": "Bone Marrow",
+  "item.mobs_arena.medula_osea": "Bone Marrow",
+  "block.mobs_arena.trofeo_esqueleto": "Skeleton Trophy",
+  "item.mobs_arena.trofeo_esqueleto": "Skeleton Trophy"
+}

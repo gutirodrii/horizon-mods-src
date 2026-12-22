@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "liftcraft:block/elevator_door_closed"
+  }
+}

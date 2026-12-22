@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": { "all": "advanced_spawners:block/spawner", "particle": "advanced_spawners:block/spawner" }
+}

@@ -1,0 +1,13 @@
+{
+  "smart_inventory.setting.hotbar_fixed": "Fixed hotbar",
+  "smart_inventory.setting.hotbar_fixed.tooltip": "Sorting and depositing never move hotbar items. Restock can still top up their stacks.",
+  "smart_inventory.setting.favorites_fixed": "Fixed favorites",
+  "smart_inventory.setting.favorites_fixed.tooltip": "Items marked as favorites (Ctrl+Alt+click) stay in their slot when sorting or depositing.",
+  "smart_inventory.setting.sort_criterion": "Default sort order",
+  "smart_inventory.setting.sort_criterion.tooltip": "Order used by the sort buttons. Right-click a sort button to change it.",
+  "smart_inventory.criterion.category": "Category",
+  "smart_inventory.criterion.name": "Name",
+  "smart_inventory.criterion.type": "Item type",
+  "smart_inventory.criterion.count": "Count",
+  "smart_inventory.criterion.durability": "Type and durability"
+}

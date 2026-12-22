@@ -1,0 +1,32 @@
+{
+  "variants": {
+    "facing=north,open=false": {
+      "model": "liftcraft:block/elevator_door_closed"
+    },
+    "facing=north,open=true": {
+      "model": "liftcraft:block/elevator_door_open"
+    },
+    "facing=east,open=false": {
+      "model": "liftcraft:block/elevator_door_closed",
+      "y": 90
+    },
+    "facing=east,open=true": {
+      "model": "liftcraft:block/elevator_door_open",
+      "y": 90
+    },
+    "facing=south,open=false": {
+      "model": "liftcraft:block/elevator_door_closed"
+    },
+    "facing=south,open=true": {
+      "model": "liftcraft:block/elevator_door_open"
+    },
+    "facing=west,open=false": {
+      "model": "liftcraft:block/elevator_door_closed",
+      "y": 90
+    },
+    "facing=west,open=true": {
+      "model": "liftcraft:block/elevator_door_open",
+      "y": 90
+    }
+  }
+}

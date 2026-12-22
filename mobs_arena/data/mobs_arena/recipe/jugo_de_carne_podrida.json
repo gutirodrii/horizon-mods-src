@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mobs_arena:carne_prensada",
+    "mobs_arena:carne_prensada",
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "id": "mobs_arena:jugo_de_carne_podrida_bucket",
+    "count": 1
+  }
+}

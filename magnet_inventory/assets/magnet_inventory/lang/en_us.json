@@ -1,0 +1,13 @@
+{
+  "item.magnet_inventory.item_magnet": "Item Magnet",
+  "magnet_inventory.msg.on": "Magnet: on",
+  "magnet_inventory.msg.off": "Magnet: off",
+  "magnet_inventory.msg.auto": "Magnet in automatic mode: always on while held",
+  "magnet_inventory.hud.on": "Magnet ON · %s m",
+  "magnet_inventory.hud.auto": "Magnet AUTO · %s m",
+  "magnet_inventory.category.display": "Display",
+  "magnet_inventory.setting.hud_indicator": "HUD indicator",
+  "magnet_inventory.setting.hud_indicator.tooltip": "Shows a small badge on the screen while the magnet is attracting items.",
+  "magnet_inventory.setting.visual_effects": "Visual effects",
+  "magnet_inventory.setting.visual_effects.tooltip": "Subtle sparks on the items the magnet is attracting."
+}

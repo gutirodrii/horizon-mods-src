@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " S ",
+    "LTL",
+    "IRI"
+  ],
+  "key": {
+    "S": "minecraft:stick",
+    "L": "minecraft:leather",
+    "T": "minecraft:crafting_table",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone"
+  },
+  "result": { "id": "portable_crafting:portable_workbench", "count": 1 }
+}

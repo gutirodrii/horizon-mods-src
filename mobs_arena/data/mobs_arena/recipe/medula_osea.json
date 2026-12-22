@@ -1,0 +1,12 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "mobs_arena:fragmento_de_medula",
+  "mobs_arena:fragmento_de_medula"
+ ],
+ "result": {
+  "id": "mobs_arena:medula_osea",
+  "count": 1
+ }
+}

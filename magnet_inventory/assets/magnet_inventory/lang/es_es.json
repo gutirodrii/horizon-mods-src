@@ -1,0 +1,13 @@
+{
+  "item.magnet_inventory.item_magnet": "Imán de objetos",
+  "magnet_inventory.msg.on": "Imán: activado",
+  "magnet_inventory.msg.off": "Imán: desactivado",
+  "magnet_inventory.msg.auto": "Imán en modo automático: siempre activo en la mano",
+  "magnet_inventory.hud.on": "Imán ON · %s m",
+  "magnet_inventory.hud.auto": "Imán AUTO · %s m",
+  "magnet_inventory.category.display": "Visualización",
+  "magnet_inventory.setting.hud_indicator": "Indicador en el HUD",
+  "magnet_inventory.setting.hud_indicator.tooltip": "Muestra una pequeña insignia en pantalla mientras el imán atrae objetos.",
+  "magnet_inventory.setting.visual_effects": "Efectos visuales",
+  "magnet_inventory.setting.visual_effects.tooltip": "Chispas discretas sobre los objetos que atrae el imán."
+}

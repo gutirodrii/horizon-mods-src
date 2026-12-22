@@ -1,0 +1,5 @@
+{
+  "key.chest_finder.open": "Open Chest Finder",
+  "chest_finder.setting.radius": "Search radius",
+  "chest_finder.setting.radius.tooltip": "How far it looks in already loaded containers, in blocks (8 to 64)."
+}

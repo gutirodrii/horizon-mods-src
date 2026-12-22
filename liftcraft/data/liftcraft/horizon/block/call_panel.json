@@ -1,0 +1,83 @@
+{
+  "template": "minecraft:iron_block",
+  "properties": {
+    "hardness": 3.0,
+    "explosion_resistance": 6.0,
+    "requires_tool": false,
+    "sounds": "minecraft:iron_block",
+    "push_reaction": "IMMOVEABLE",
+    "occludes": false
+  },
+  "state_properties": {
+    "facing": {
+      "type": "enum",
+      "values": [
+        "north",
+        "south",
+        "east",
+        "west"
+      ]
+    },
+    "status": {
+      "type": "enum",
+      "values": [
+        "away",
+        "here",
+        "up",
+        "down",
+        "blocked"
+      ]
+    }
+  },
+  "default_state": {
+    "facing": "north",
+    "status": "away"
+  },
+  "shapes": {
+    "properties": [
+      "facing"
+    ],
+    "values": {
+      "north": [
+        [
+          0.1875,
+          0.125,
+          0.875,
+          0.8125,
+          0.875,
+          1.0
+        ]
+      ],
+      "south": [
+        [
+          0.1875,
+          0.125,
+          0.0,
+          0.8125,
+          0.875,
+          0.125
+        ]
+      ],
+      "east": [
+        [
+          0.0,
+          0.125,
+          0.1875,
+          0.125,
+          0.875,
+          0.8125
+        ]
+      ],
+      "west": [
+        [
+          0.875,
+          0.125,
+          0.1875,
+          1.0,
+          0.875,
+          0.8125
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "oniricraft:item/incienso_onirico"
+ }
+}

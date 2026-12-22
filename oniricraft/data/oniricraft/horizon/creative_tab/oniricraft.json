@@ -1,0 +1,12 @@
+{
+ "title": "itemGroup.oniricraft.oniricraft",
+ "icon": "oniricraft:diario_suenos",
+ "items": [
+  "oniricraft:diario_suenos",
+  "oniricraft:esencia_reflejo",
+  "oniricraft:esencia_eco",
+  "oniricraft:esencia_otro_lado",
+  "oniricraft:mascara_morfeo",
+  "oniricraft:incienso_onirico"
+ ]
+}

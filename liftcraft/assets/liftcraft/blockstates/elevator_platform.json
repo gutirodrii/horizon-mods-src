@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "liftcraft:block/elevator_platform"
+    }
+  }
+}

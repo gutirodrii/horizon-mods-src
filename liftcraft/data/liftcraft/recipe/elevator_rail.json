@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "I",
+    "H",
+    "I"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "H": "minecraft:iron_chain"
+  },
+  "result": {
+    "id": "liftcraft:elevator_rail",
+    "count": 6
+  }
+}

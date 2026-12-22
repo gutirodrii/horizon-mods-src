@@ -1,0 +1,19 @@
+{
+  "waila.setting.enabled": "Show Waila",
+  "waila.setting.enabled.tooltip": "Show the box that says what you are looking at.",
+  "waila.setting.position": "Position",
+  "waila.position.top_center": "Top center",
+  "waila.position.top_left": "Top left",
+  "waila.position.top_right": "Top right",
+  "waila.setting.show_mod": "Mod name",
+  "waila.setting.show_mod.tooltip": "Which mod the block or creature comes from.",
+  "waila.setting.show_health": "Health",
+  "waila.setting.show_health.tooltip": "A creature's health, in hearts (as text when it has a lot). The server needs Waila too.",
+  "waila.setting.show_progress": "Breaking progress",
+  "waila.setting.show_progress.tooltip": "How far you are into breaking the block.",
+  "waila.setting.show_tool": "Tool",
+  "waila.setting.show_tool.tooltip": "Which tool mines the block and whether the one in your hand makes it drop.",
+  "waila.setting.show_machine": "Machine contents",
+  "waila.setting.show_machine.tooltip": "Energy, fluids and items a block holds. The server needs Waila too.",
+  "waila.breaking": "Breaking"
+}

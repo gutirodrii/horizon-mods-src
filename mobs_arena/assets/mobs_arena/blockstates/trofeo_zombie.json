@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "mobs_arena:block/trofeo_zombie",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "mobs_arena:block/trofeo_zombie",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "mobs_arena:block/trofeo_zombie",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "mobs_arena:block/trofeo_zombie",
+   "y": 270
+  }
+ }
+}

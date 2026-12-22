@@ -1,0 +1,16 @@
+{
+  "item.mobs_arena.carne_prensada": "Carne prensada",
+  "item.mobs_arena.trofeo_zombie": "Trofeo Zombie",
+  "item.mobs_arena.libro_arenas": "Libro de las Arenas",
+  "block.mobs_arena.trofeo_zombie": "Trofeo Zombie",
+  "item.mobs_arena.jugo_de_carne_podrida_bucket": "Cubo de jugo de carne podrida",
+  "block.mobs_arena.jugo_de_carne_podrida": "Jugo de carne podrida",
+  "fluid.mobs_arena.jugo_de_carne_podrida": "Jugo de carne podrida",
+  "item.mobs_arena.espada_de_hueso": "Espada de hueso",
+  "item.mobs_arena.hueso_gigante": "Hueso gigante",
+  "item.mobs_arena.fragmento_de_medula": "Fragmento de médula",
+  "block.mobs_arena.medula_osea": "Médula ósea",
+  "item.mobs_arena.medula_osea": "Médula ósea",
+  "block.mobs_arena.trofeo_esqueleto": "Trofeo Esqueleto",
+  "item.mobs_arena.trofeo_esqueleto": "Trofeo Esqueleto"
+}

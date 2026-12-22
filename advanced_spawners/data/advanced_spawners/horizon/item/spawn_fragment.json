@@ -1,0 +1,4 @@
+{
+  "template": "minecraft:amethyst_shard",
+  "components": { "minecraft:enchantment_glint_override": true }
+}

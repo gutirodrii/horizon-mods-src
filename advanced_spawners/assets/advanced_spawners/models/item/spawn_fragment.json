@@ -1,0 +1,1 @@
+{ "parent": "minecraft:item/generated", "textures": { "layer0": "advanced_spawners:item/spawn_fragment" } }

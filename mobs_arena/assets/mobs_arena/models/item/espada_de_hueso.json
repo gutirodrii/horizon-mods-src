@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/handheld",
+ "textures": {
+  "layer0": "mobs_arena:item/espada_de_hueso"
+ }
+}

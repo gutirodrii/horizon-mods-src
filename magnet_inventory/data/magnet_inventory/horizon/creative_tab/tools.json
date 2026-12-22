@@ -1,0 +1,5 @@
+{
+  "title": "Magnet Inventory",
+  "icon": "magnet_inventory:item_magnet",
+  "items": ["magnet_inventory:item_magnet"]
+}

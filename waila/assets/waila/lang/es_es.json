@@ -1,0 +1,19 @@
+{
+  "waila.setting.enabled": "Mostrar Waila",
+  "waila.setting.enabled.tooltip": "Muestra la ventanita que dice qué estás mirando.",
+  "waila.setting.position": "Posición",
+  "waila.position.top_center": "Arriba en el centro",
+  "waila.position.top_left": "Arriba a la izquierda",
+  "waila.position.top_right": "Arriba a la derecha",
+  "waila.setting.show_mod": "Nombre del mod",
+  "waila.setting.show_mod.tooltip": "De qué mod es el bloque o la criatura.",
+  "waila.setting.show_health": "Vida",
+  "waila.setting.show_health.tooltip": "La vida de la criatura, en corazones (en texto si tiene mucha). El servidor también necesita Waila.",
+  "waila.setting.show_progress": "Progreso al romper",
+  "waila.setting.show_progress.tooltip": "Cuánto te falta para romper el bloque.",
+  "waila.setting.show_tool": "Herramienta",
+  "waila.setting.show_tool.tooltip": "Con qué herramienta se pica el bloque y si la que llevas lo hace soltar algo.",
+  "waila.setting.show_machine": "Contenido de máquinas",
+  "waila.setting.show_machine.tooltip": "Energía, fluidos y objetos que guarda un bloque. El servidor también necesita Waila.",
+  "waila.breaking": "Rompiendo"
+}

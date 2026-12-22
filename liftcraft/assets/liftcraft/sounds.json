@@ -1,0 +1,42 @@
+{
+  "lift.door_open": {
+    "sounds": [
+      "liftcraft:lift/door_open"
+    ]
+  },
+  "lift.door_close": {
+    "sounds": [
+      "liftcraft:lift/door_close"
+    ]
+  },
+  "lift.motor": {
+    "sounds": [
+      "liftcraft:lift/motor"
+    ]
+  },
+  "lift.arrive": {
+    "sounds": [
+      "liftcraft:lift/arrive"
+    ]
+  },
+  "lift.call": {
+    "sounds": [
+      "liftcraft:lift/call"
+    ]
+  },
+  "lift.blocked": {
+    "sounds": [
+      "liftcraft:lift/blocked"
+    ]
+  },
+  "lift.link": {
+    "sounds": [
+      "liftcraft:lift/link"
+    ]
+  },
+  "lift.unlink": {
+    "sounds": [
+      "liftcraft:lift/unlink"
+    ]
+  }
+}

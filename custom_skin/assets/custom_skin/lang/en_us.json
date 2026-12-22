@@ -1,0 +1,8 @@
+{
+  "custom_skin.setting.enabled": "Use my PNG skin",
+  "custom_skin.setting.enabled.tooltip": "Uses the PNG set in config/custom_skin.toml as your skin. Other players with this mod see it too.",
+  "custom_skin.setting.model": "Model",
+  "custom_skin.setting.model.tooltip": "Classic: 4-pixel arms. Slim: 3-pixel arms.",
+  "custom_skin.setting.model.classic": "Classic",
+  "custom_skin.setting.model.slim": "Slim"
+}

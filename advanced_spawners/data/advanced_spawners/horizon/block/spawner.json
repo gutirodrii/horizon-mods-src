@@ -1,0 +1,4 @@
+{
+  "template": "minecraft:spawner",
+  "properties": { "hardness": 5.0, "light": 0 }
+}

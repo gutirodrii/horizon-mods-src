@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "coffin:block/coffin" },
+    "facing=south": { "model": "coffin:block/coffin", "y": 180 },
+    "facing=east": { "model": "coffin:block/coffin", "y": 90 },
+    "facing=west": { "model": "coffin:block/coffin", "y": 270 }
+  }
+}

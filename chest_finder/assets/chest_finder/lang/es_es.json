@@ -1,0 +1,5 @@
+{
+  "key.chest_finder.open": "Abrir Chest Finder",
+  "chest_finder.setting.radius": "Radio de búsqueda",
+  "chest_finder.setting.radius.tooltip": "Hasta dónde busca en contenedores ya cargados, en bloques (de 8 a 64)."
+}

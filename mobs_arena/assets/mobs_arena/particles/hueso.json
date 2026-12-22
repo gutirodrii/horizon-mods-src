@@ -1,0 +1,30 @@
+{
+ "textures": [
+  "mobs_arena:hueso_0",
+  "mobs_arena:hueso_1"
+ ],
+ "horizon:behaviour": {
+  "velocity": [
+   0,
+   -0.9,
+   0
+  ],
+  "velocity_jitter": [
+   0.02,
+   0.1,
+   0.02
+  ],
+  "animation": "random",
+  "gravity": 1.0,
+  "friction": 0.98,
+  "lifetime": 28,
+  "size": [
+   0.12,
+   0.2
+  ],
+  "alpha": [
+   1,
+   1
+  ]
+ }
+}

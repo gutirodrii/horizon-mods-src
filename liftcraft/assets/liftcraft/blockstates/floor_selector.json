@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,status=away": {
+      "model": "liftcraft:block/floor_selector_away"
+    },
+    "facing=north,status=here": {
+      "model": "liftcraft:block/floor_selector_here"
+    },
+    "facing=north,status=up": {
+      "model": "liftcraft:block/floor_selector_up"
+    },
+    "facing=north,status=down": {
+      "model": "liftcraft:block/floor_selector_down"
+    },
+    "facing=north,status=blocked": {
+      "model": "liftcraft:block/floor_selector_blocked"
+    },
+    "facing=east,status=away": {
+      "model": "liftcraft:block/floor_selector_away",
+      "y": 90
+    },
+    "facing=east,status=here": {
+      "model": "liftcraft:block/floor_selector_here",
+      "y": 90
+    },
+    "facing=east,status=up": {
+      "model": "liftcraft:block/floor_selector_up",
+      "y": 90
+    },
+    "facing=east,status=down": {
+      "model": "liftcraft:block/floor_selector_down",
+      "y": 90
+    },
+    "facing=east,status=blocked": {
+      "model": "liftcraft:block/floor_selector_blocked",
+      "y": 90
+    },
+    "facing=south,status=away": {
+      "model": "liftcraft:block/floor_selector_away",
+      "y": 180
+    },
+    "facing=south,status=here": {
+      "model": "liftcraft:block/floor_selector_here",
+      "y": 180
+    },
+    "facing=south,status=up": {
+      "model": "liftcraft:block/floor_selector_up",
+      "y": 180
+    },
+    "facing=south,status=down": {
+      "model": "liftcraft:block/floor_selector_down",
+      "y": 180
+    },
+    "facing=south,status=blocked": {
+      "model": "liftcraft:block/floor_selector_blocked",
+      "y": 180
+    },
+    "facing=west,status=away": {
+      "model": "liftcraft:block/floor_selector_away",
+      "y": 270
+    },
+    "facing=west,status=here": {
+      "model": "liftcraft:block/floor_selector_here",
+      "y": 270
+    },
+    "facing=west,status=up": {
+      "model": "liftcraft:block/floor_selector_up",
+      "y": 270
+    },
+    "facing=west,status=down": {
+      "model": "liftcraft:block/floor_selector_down",
+      "y": 270
+    },
+    "facing=west,status=blocked": {
+      "model": "liftcraft:block/floor_selector_blocked",
+      "y": 270
+    }
+  }
+}

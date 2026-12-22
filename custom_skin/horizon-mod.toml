@@ -1,0 +1,39 @@
+id = "custom_skin"
+name = "Custom Skin"
+version = "0.1.0"
+description = "Use a PNG file from your computer as your skin; other players with the mod see it too."
+authors = ["gutirodrii"]
+license = "MIT"
+homepage = "https://github.com/gutirodrii/horizon-mods-src/tree/main/custom_skin"
+# A native mod: Rust in src/, compiled by the launcher against the game build [native] pins, beside data/ and assets/.
+api = "0.2"
+side = "both"
+# registries: "May add blocks, items, mob effects and entity types to your worlds".
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+horizon = "c666da0ce8ba97d5542e9d321d40f9df10455e29"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+
+# La skin y el modelo que se dibujan para cada jugador (mundo, tu modelo, caras del tabulador):
+# si el mod tiene una skin personalizada para ese UUID, se usa en su lugar. Si aún no está en el atlas,
+# la pide y `upload_skins` la sube (desde el nightly del 20-12-2026 `drawn_skin` es `&self`).
+[[native.mixin]]
+id = "drawn_skin"
+target = "horizon_client::game::remote::Game<'_>::drawn_skin"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/drawn_skin.rs"
+bindings = [
+    { name = "game", ty = "&Game<'_>", value = "&*self" },
+    { name = "uuid", ty = "u128", value = "uuid" },
+]
+
+# Sube al atlas las skins pedidas, justo antes de que el juego resuelva las de cada jugador.
+[[native.mixin]]
+id = "upload_skins"
+target = "horizon_client::game::remote::Game<'_>::update_remote_skins"
+kind = "HEAD"
+helper = "src/mixins/upload_skins.rs"
+bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]

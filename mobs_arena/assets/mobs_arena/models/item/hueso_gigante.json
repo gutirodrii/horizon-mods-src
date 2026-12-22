@@ -1,0 +1,42 @@
+{
+ "parent": "minecraft:item/handheld",
+ "textures": {
+  "layer0": "mobs_arena:item/hueso_gigante"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    55
+   ],
+   "translation": [
+    0,
+    6,
+    1
+   ],
+   "scale": [
+    1.7,
+    1.7,
+    0.85
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -55
+   ],
+   "translation": [
+    0,
+    6,
+    1
+   ],
+   "scale": [
+    1.7,
+    1.7,
+    0.85
+   ]
+  }
+ }
+}

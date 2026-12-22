@@ -1,0 +1,8 @@
+{
+ "template": "minecraft:amethyst_shard",
+ "max_stack_size": 64,
+ "components": {
+  "minecraft:enchantment_glint_override": true
+ },
+ "rarity": "epic"
+}

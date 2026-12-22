@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "liftcraft:block/elevator_core_top",
+    "side": "liftcraft:block/elevator_core_side"
+  }
+}

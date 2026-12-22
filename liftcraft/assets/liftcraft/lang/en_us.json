@@ -1,0 +1,10 @@
+{
+  "block.liftcraft.elevator_core": "Elevator Core",
+  "block.liftcraft.elevator_platform": "Elevator Platform",
+  "block.liftcraft.elevator_rail": "Elevator Rail",
+  "block.liftcraft.elevator_glass": "Elevator Glass",
+  "block.liftcraft.elevator_door": "Elevator Door",
+  "block.liftcraft.call_panel": "Call Panel",
+  "block.liftcraft.floor_selector": "Floor Selector",
+  "item.liftcraft.elevator_linker": "Elevator Linker"
+}

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["advanced_spawners:spawn_fragment","advanced_spawners:spawn_fragment","advanced_spawners:spawn_fragment","advanced_spawners:spawn_fragment","advanced_spawners:spawn_fragment","advanced_spawners:spawn_fragment","advanced_spawners:spawn_fragment","advanced_spawners:spawn_fragment","advanced_spawners:spawn_fragment"],
+  "result": { "id": "advanced_spawners:spawner", "count": 1 }
+}

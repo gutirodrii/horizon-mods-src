@@ -1,0 +1,139 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "oniricraft:block/incienso_onirico",
+  "base": "oniricraft:block/incienso_onirico",
+  "stick": "oniricraft:block/incienso_onirico"
+ },
+ "elements": [
+  {
+   "from": [
+    5,
+    0,
+    5
+   ],
+   "to": [
+    11,
+    2,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      14,
+      6,
+      16
+     ],
+     "texture": "#base"
+    },
+    "south": {
+     "uv": [
+      0,
+      14,
+      6,
+      16
+     ],
+     "texture": "#base"
+    },
+    "east": {
+     "uv": [
+      0,
+      14,
+      6,
+      16
+     ],
+     "texture": "#base"
+    },
+    "west": {
+     "uv": [
+      0,
+      14,
+      6,
+      16
+     ],
+     "texture": "#base"
+    },
+    "up": {
+     "uv": [
+      0,
+      8,
+      6,
+      14
+     ],
+     "texture": "#base"
+    },
+    "down": {
+     "uv": [
+      0,
+      8,
+      6,
+      14
+     ],
+     "texture": "#base",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    2,
+    7
+   ],
+   "to": [
+    9,
+    12,
+    9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8,
+      0,
+      10,
+      10
+     ],
+     "texture": "#stick"
+    },
+    "south": {
+     "uv": [
+      8,
+      0,
+      10,
+      10
+     ],
+     "texture": "#stick"
+    },
+    "east": {
+     "uv": [
+      8,
+      0,
+      10,
+      10
+     ],
+     "texture": "#stick"
+    },
+    "west": {
+     "uv": [
+      8,
+      0,
+      10,
+      10
+     ],
+     "texture": "#stick"
+    },
+    "up": {
+     "uv": [
+      8,
+      0,
+      10,
+      2
+     ],
+     "texture": "#stick"
+    }
+   }
+  }
+ ]
+}

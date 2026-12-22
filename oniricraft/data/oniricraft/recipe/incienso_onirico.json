@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PRP",
+  "RCR",
+  "PRP"
+ ],
+ "key": {
+  "P": "minecraft:stick",
+  "R": "oniricraft:esencia_reflejo",
+  "C": "#minecraft:coals"
+ },
+ "result": {
+  "id": "oniricraft:incienso_onirico",
+  "count": 1
+ }
+}

@@ -1,0 +1,10 @@
+{
+  "sprite": "mobs_arena:block/jugo_still",
+  "world": {
+    "bucket": true,
+    "source_conversion": false,
+    "tick_delay": 30,
+    "drop_off": 3,
+    "slope_find_distance": 1
+  }
+}

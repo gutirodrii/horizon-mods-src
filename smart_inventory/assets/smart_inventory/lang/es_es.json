@@ -1,0 +1,13 @@
+{
+  "smart_inventory.setting.hotbar_fixed": "Barra de acceso fija",
+  "smart_inventory.setting.hotbar_fixed.tooltip": "Ordenar y depositar no mueven los objetos de la barra de acceso. Restock sí puede completar sus pilas.",
+  "smart_inventory.setting.favorites_fixed": "Favoritos fijos",
+  "smart_inventory.setting.favorites_fixed.tooltip": "Los objetos marcados como favoritos (Ctrl+Alt+clic) se quedan en su casilla al ordenar o depositar.",
+  "smart_inventory.setting.sort_criterion": "Orden por defecto",
+  "smart_inventory.setting.sort_criterion.tooltip": "Criterio de los botones de ordenar. También se cambia con clic derecho sobre ellos.",
+  "smart_inventory.criterion.category": "Categoría",
+  "smart_inventory.criterion.name": "Nombre",
+  "smart_inventory.criterion.type": "Tipo de objeto",
+  "smart_inventory.criterion.count": "Cantidad",
+  "smart_inventory.criterion.durability": "Tipo y durabilidad"
+}

@@ -1,0 +1,11 @@
+{
+  "values": [
+    "liftcraft:elevator_core",
+    "liftcraft:elevator_platform",
+    "liftcraft:elevator_rail",
+    "liftcraft:elevator_glass",
+    "liftcraft:elevator_door",
+    "liftcraft:call_panel",
+    "liftcraft:floor_selector"
+  ]
+}

@@ -1,0 +1,17 @@
+id = "dynamic_light"
+name = "Dynamic Light"
+version = "0.1.0"
+description = "Torches and other light-emitting blocks light the way while you hold them."
+authors = ["gutirodrii"]
+license = "MIT"
+homepage = "https://github.com/gutirodrii/horizon-mods-src/tree/main/dynamic_light"
+# A native mod: Rust in src/, compiled by the launcher against the game build [native] pins, beside data/ and assets/.
+api = "0.2"
+side = "both"
+# registries: "May add blocks, items, mob effects and entity types to your worlds".
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+horizon = "c666da0ce8ba97d5542e9d321d40f9df10455e29"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
