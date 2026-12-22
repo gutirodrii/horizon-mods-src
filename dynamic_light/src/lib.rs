@@ -3,7 +3,8 @@
 //! Every server tick, a player holding (either hand) an item whose block emits light gets an
 //! invisible `dynamic_light:light` block at head height, with the level of the brightest held
 //! item. The previous block is removed when the player moves, stops holding the item,
-//! disconnects or changes world.
+//! disconnects or changes world. Players in the same cell share one block, with the level of the
+//! brightest of them: it stays until the last one leaves.
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -51,6 +52,20 @@ fn head_cell(position: [f64; 3]) -> Pos {
     ]
 }
 
+/// The brightest level the other players (all but `player`) need at `pos` of `level`, if any does.
+fn others_level<L: PartialEq>(
+    placed: &HashMap<u128, (L, Pos, u8)>,
+    player: u128,
+    level: &L,
+    pos: Pos,
+) -> Option<u8> {
+    placed
+        .iter()
+        .filter(|(uuid, (l, p, _))| **uuid != player && l == level && *p == pos)
+        .map(|(_, (_, _, light))| *light)
+        .max()
+}
+
 #[derive(Default)]
 struct Mod {
     /// Player uuid -> (light block position, level) currently placed for them.
@@ -85,6 +100,31 @@ fn remove_light(host: &mut dyn ServerHost, level: LevelRef, block: BlockKey, pos
     let states = host.block_states();
     if let Ok(state) = BlockState::of(&states, air, &[]) {
         let _ = level.set_block(host, pos, state, BlockUpdateFlags::CLIENTS);
+    }
+}
+
+impl Mod {
+    /// `player` no longer needs the light at `pos`: leave it at the level the other players there
+    /// need, or remove it when there are none.
+    fn release_light(
+        &self,
+        host: &mut dyn ServerHost,
+        player: u128,
+        level: LevelRef,
+        block: BlockKey,
+        pos: Pos,
+    ) {
+        let others = others_level(&self.placed.lock().unwrap(), player, &level, pos);
+        let Some(light) = others else {
+            remove_light(host, level, block, pos);
+            return;
+        };
+        if level.block(host, pos) != Some(block) {
+            return;
+        }
+        if let Some(state) = light_state(host, block, light) {
+            let _ = level.set_block(host, pos, state, BlockUpdateFlags::CLIENTS);
+        }
     }
 }
 
@@ -137,20 +177,23 @@ impl Hooks for Mod {
             .filter(|(l, _, _)| *l != level)
             .copied();
         if let Some((old_level, pos, _)) = stale {
-            remove_light(host, old_level, light_block, pos);
+            self.release_light(host, uuid, old_level, light_block, pos);
             self.placed.lock().unwrap().remove(&uuid);
         }
         match plan(old, target) {
             Plan::Keep => {}
             Plan::Clear(pos) => {
-                remove_light(host, level, light_block, pos);
+                self.release_light(host, uuid, level, light_block, pos);
                 self.placed.lock().unwrap().remove(&uuid);
             }
             Plan::Move { remove, to, level: l } => {
                 if let Some(pos) = remove {
-                    remove_light(host, level, light_block, pos);
+                    self.release_light(host, uuid, level, light_block, pos);
                 }
-                if let Some(state) = light_state(host, light_block, l) {
+                // Never dim the light of a brighter player in the same cell.
+                let others = others_level(&self.placed.lock().unwrap(), uuid, &level, to);
+                let shown = others.map_or(l, |other| other.max(l));
+                if let Some(state) = light_state(host, light_block, shown) {
                     let _ = level.set_block(host, to, state, BlockUpdateFlags::CLIENTS);
                     self.placed.lock().unwrap().insert(uuid, (level, to, l));
                 }
@@ -161,7 +204,7 @@ impl Hooks for Mod {
     fn player_logged_out(&self, host: &mut dyn ServerHost, event: &mut PlayerLoggedOutEvent<'_>) {
         let old = self.placed.lock().unwrap().remove(&event.player);
         if let (Some((level, pos, _)), Some(block)) = (old, host.block_key(LIGHT_BLOCK)) {
-            remove_light(host, level, block, pos);
+            self.release_light(host, event.player, level, block, pos);
         }
     }
 }
@@ -212,5 +255,27 @@ mod tests {
     #[test]
     fn head_cell_is_one_block_above_the_feet() {
         assert_eq!(head_cell([0.5, 64.0, -0.5]), [0, 65, -1]);
+    }
+
+    #[test]
+    fn a_shared_cell_keeps_the_brightest_other_level() {
+        let cell = [1, 2, 3];
+        let placed = HashMap::from([(1, (0, cell, 15)), (2, (0, cell, 10)), (3, (0, cell, 14))]);
+        // Player 1 leaves: 3 is the brightest left. Player 2 leaves: 1 still is.
+        assert_eq!(others_level(&placed, 1, &0, cell), Some(14));
+        assert_eq!(others_level(&placed, 2, &0, cell), Some(15));
+    }
+
+    #[test]
+    fn the_last_player_in_a_cell_leaves_nobody() {
+        let placed = HashMap::from([(1, (0, [1, 2, 3], 14))]);
+        assert_eq!(others_level(&placed, 1, &0, [1, 2, 3]), None);
+    }
+
+    #[test]
+    fn other_cells_and_other_worlds_do_not_count() {
+        let cell = [1, 2, 3];
+        let placed = HashMap::from([(1, (0, cell, 14)), (2, (0, [1, 2, 4], 14)), (3, (1, cell, 14))]);
+        assert_eq!(others_level(&placed, 1, &0, cell), None);
     }
 }

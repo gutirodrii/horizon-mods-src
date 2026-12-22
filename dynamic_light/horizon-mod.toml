@@ -1,6 +1,6 @@
 id = "dynamic_light"
 name = "Dynamic Light"
-version = "0.1.0"
+version = "0.1.1"
 description = "Torches and other light-emitting blocks light the way while you hold them."
 authors = ["gutirodrii"]
 license = "MIT"

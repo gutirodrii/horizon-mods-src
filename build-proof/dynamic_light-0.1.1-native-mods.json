@@ -1,0 +1,270 @@
+{
+  "base": "nightly-2026-12-20-c666da0",
+  "horizon": "c666da0ce8ba97d5542e9d321d40f9df10455e29",
+  "horizon_mixins": "e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+  "rust": "1.99.1",
+  "profile": "optimized",
+  "route": "prebuilt",
+  "left_out": [],
+  "target": "client",
+  "rust_target": "x86_64-pc-windows-gnu",
+  "secs": 94,
+  "mods": [
+    {
+      "id": "advanced_spawners",
+      "version": "0.1.0",
+      "sha256": "01832c9d86fe1d8df6b61c0e4fc12b1cbc060e9c28c9ea6e29b7166bf133bf4a",
+      "internals": []
+    },
+    {
+      "id": "block_preview",
+      "version": "0.1.0",
+      "sha256": "d3d41accf99766a4a7b0fcc995e11f4467d099ddd412d4278c7dab12034ff320",
+      "internals": []
+    },
+    {
+      "id": "building_wand",
+      "version": "0.1.0",
+      "sha256": "f36b5ba8329bdbade4380cfb142582346a277214d4847dab0ea15fb43b0266f5",
+      "internals": []
+    },
+    {
+      "id": "chest_finder",
+      "version": "0.1.0",
+      "sha256": "a4014be3aeeda598322d120ee6c4e2c25c12448b91e5b3d979e1ebd606a5b3c6",
+      "internals": []
+    },
+    {
+      "id": "coffin",
+      "version": "0.1.0",
+      "sha256": "edb0e6f0f001900a42aca1e44b57e700eddadd659fefa169990ac1c18b661e94",
+      "internals": []
+    },
+    {
+      "id": "custom_skin",
+      "version": "0.1.0",
+      "sha256": "88b6700df10c741c65dcc46db27dd96de16ca8e3e8238938fdd174a616208cc8",
+      "internals": []
+    },
+    {
+      "id": "durability_alerts",
+      "version": "0.1.0",
+      "sha256": "0e13b275b9e8c93d76c6037b98816680e6bd0acf3b78c4b02c7fa195f6be08f3",
+      "internals": []
+    },
+    {
+      "id": "dynamic_light",
+      "version": "0.1.1",
+      "sha256": "11fd025000a4d9e3c79bc00b20f6b3362b5b9199239b649a88d0a8c0ee80b5d8",
+      "internals": []
+    },
+    {
+      "id": "equipment_hud",
+      "version": "0.1.0",
+      "sha256": "1c46832349d1406457661938b5500426ff7f56b79c589a7323a5e4a36bb45fee",
+      "internals": []
+    },
+    {
+      "id": "inventory_trash",
+      "version": "0.1.0",
+      "sha256": "0bb77c18a2d302edaa11d3a5b4cad981c6d23dacd02be70f234b8898e1a09c7f",
+      "internals": []
+    },
+    {
+      "id": "liftcraft",
+      "version": "0.1.0",
+      "sha256": "e060779c5aae13afcc6c815636cb437c06f6e5efbe8b8362735498c33fbbfe18",
+      "internals": []
+    },
+    {
+      "id": "magnet_inventory",
+      "version": "0.1.0",
+      "sha256": "aa070eb5bba99fd4d362513694d7b6626d3b433460b733534c249d3b306ca7c7",
+      "internals": []
+    },
+    {
+      "id": "mobs_arena",
+      "version": "0.1.0",
+      "sha256": "93dc316dd4516ede6c4e9642f5f6050d712cd5354a83ff52237d1cdd4e44aef2",
+      "internals": []
+    },
+    {
+      "id": "oniricraft",
+      "version": "0.1.0",
+      "sha256": "8981c6292bc936ed7645b6384368036edbdaa97675e0e5c1200b1bc2c34a17a3",
+      "internals": []
+    },
+    {
+      "id": "portable_crafting",
+      "version": "0.1.0",
+      "sha256": "8e5b2ce0132f32dfd3321791d987eb1da89f39b2489195c48d7f29d08c02f919",
+      "internals": []
+    },
+    {
+      "id": "shulker_preview",
+      "version": "0.1.0",
+      "sha256": "5389c605c64e40757b6bf0b0ecdb5bce976a00656b75292475c5ee3ef407bfa7",
+      "internals": []
+    },
+    {
+      "id": "smart_inventory",
+      "version": "0.1.0",
+      "sha256": "0f8eb292b94ebbb873de6d5c8d4d38ca850bde10bebc1a0084667690f326e816",
+      "internals": []
+    },
+    {
+      "id": "tree_feller",
+      "version": "0.1.0",
+      "sha256": "b4409824259c31c28b4e767f01d5382188f6235eed3f9b2d2e2eb79331f29dcd",
+      "internals": []
+    },
+    {
+      "id": "waila",
+      "version": "0.1.0",
+      "sha256": "4f7796938c6510c4b38ea3dd6c927d8cdfe33851294459c0a4a9353dd0b5b71c",
+      "internals": []
+    }
+  ],
+  "libraries": [
+    {
+      "file": "mod_advanced_spawners.dll",
+      "sha256": "43879efc7d814f59a92aade19b3e38b4fa5af52cb0637fa8581bf6692413cd3c",
+      "kind": "mod",
+      "mod": "advanced_spawners",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 advanced_spawners 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_block_preview.dll",
+      "sha256": "2f2e31469cebba8fc312006bbc2fff34e1376148adb13ce920958e68bd28ad6f",
+      "kind": "mod",
+      "mod": "block_preview",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 block_preview 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_building_wand.dll",
+      "sha256": "0ce5511bc38dafea89cff19c2d82fb24d3dc4a7ee03c7ad7998dee2c40901995",
+      "kind": "mod",
+      "mod": "building_wand",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 building_wand 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_chest_finder.dll",
+      "sha256": "d302b67b3dd5b4fd130a4dbd5fc6d74e20e9e28c07c45ee8d32b236f82bad52b",
+      "kind": "mod",
+      "mod": "chest_finder",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 chest_finder 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_coffin.dll",
+      "sha256": "3b6b388fbfcb2dafae901ee15a51ef9f594b08b0f17c0c04fb124a56c268d98b",
+      "kind": "mod",
+      "mod": "coffin",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 coffin 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_custom_skin.dll",
+      "sha256": "295c3e1436ed344ec0d0d5c8b8f12d625a9cf1f527b3fd91361ee92b38a1a2c7",
+      "kind": "mod",
+      "mod": "custom_skin",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 custom_skin 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_durability_alerts.dll",
+      "sha256": "1627e368c819d934354bb4804579146c16d5155f6fce498097c5df9bee99b744",
+      "kind": "mod",
+      "mod": "durability_alerts",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 durability_alerts 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_dynamic_light.dll",
+      "sha256": "b1dc5c5103dd2b18fcab32552814c85b7e7a36edb6cefdaa0c769bb342f73521",
+      "kind": "mod",
+      "mod": "dynamic_light",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 dynamic_light 0.1.1 1.99.1"
+    },
+    {
+      "file": "mod_equipment_hud.dll",
+      "sha256": "b7d12c32ff5291a093685281d66004676c63f1e720be3b77091c176796f0faf7",
+      "kind": "mod",
+      "mod": "equipment_hud",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 equipment_hud 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_inventory_trash.dll",
+      "sha256": "4cbf77eede08a7f8817379117b3fc653c21a8addf44989be195dd1629385185d",
+      "kind": "mod",
+      "mod": "inventory_trash",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 inventory_trash 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_liftcraft.dll",
+      "sha256": "aaa4bf057b445f58061ea983d33f01cdedf61d8fbfd328d8a7f29bf30f1611d4",
+      "kind": "mod",
+      "mod": "liftcraft",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 liftcraft 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_magnet_inventory.dll",
+      "sha256": "6ee3abcb5ff3b5ea8abff355ba955850e1ea3182bf6338c194702bad0b47e35f",
+      "kind": "mod",
+      "mod": "magnet_inventory",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 magnet_inventory 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_mobs_arena.dll",
+      "sha256": "38fec2d04eeaa5207e6a4d333227cf21e3210ccb900ee3df11bdd82d41583d1a",
+      "kind": "mod",
+      "mod": "mobs_arena",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 mobs_arena 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_oniricraft.dll",
+      "sha256": "e13326d29973d0614da61bbbf2e8bf869c824c2f041f9f05d0b8d37be7fbf1d5",
+      "kind": "mod",
+      "mod": "oniricraft",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 oniricraft 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_portable_crafting.dll",
+      "sha256": "015fa006e091417446e13bd2092f2b7aa6ea98cd6117f4ea4f6648d32a399e8a",
+      "kind": "mod",
+      "mod": "portable_crafting",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 portable_crafting 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_shulker_preview.dll",
+      "sha256": "b875ea6092b29119c09b8c4816792b8fe36b833cb63cdf6d1aedc766d5f77309",
+      "kind": "mod",
+      "mod": "shulker_preview",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 shulker_preview 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_smart_inventory.dll",
+      "sha256": "e23915c6132d53a79d5f4aeea4f06e526d0df43f9e02766f3f110c8ff1cedc5d",
+      "kind": "mod",
+      "mod": "smart_inventory",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 smart_inventory 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_tree_feller.dll",
+      "sha256": "3aa6fe20c6407bf84e8954028b8d063675d0a4eb42ccd87b81f8dcdade953b33",
+      "kind": "mod",
+      "mod": "tree_feller",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 tree_feller 0.1.0 1.99.1"
+    },
+    {
+      "file": "mod_waila.dll",
+      "sha256": "3b4da0c223bdfcc540352fde64660618b68ed0793ee57a2530223e1c98c2301c",
+      "kind": "mod",
+      "mod": "waila",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 waila 0.1.0 1.99.1"
+    },
+    {
+      "file": "horizon_patch.dll",
+      "sha256": "9043bf0b7a722238a547d77c0e84a265a4b727b9690933d12575f26bc0db50aa",
+      "kind": "patch",
+      "mod": "horizon_patch",
+      "identity": "c666da0ce8ba97d5542e9d321d40f9df10455e29 horizon_patch 0 1.99.1"
+    }
+  ]
+}

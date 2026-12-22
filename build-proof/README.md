@@ -6,3 +6,8 @@ Horizon Launcher native builds of the 19 packages of release `v0.1.0` against Ni
 - `native-build-dynamic_light-inventory_trash.log`: build of those two release packages in a separate launcher folder with no earlier mod builds, so both are compiled from scratch.
 - `native-mods-dynamic_light-inventory_trash.json`: the launcher's record of that second build, with the exact Horizon and Mixins commits. Its `mods[].sha256` values are the launcher's own digests, not the SHA-256 of the `.hmod` files.
 - `SHA256SUMS`: SHA-256 of the 19 release packages.
+
+## dynamic_light 0.1.1
+
+- `dynamic_light-0.1.1-native-build.log`: build of `dynamic_light-0.1.1.hmod` (SHA-256 `2d41152d31e4d43a0319c9b4fba59a5da8cbdef173e1f072f42dcda6158e971a`) against the same pins, together with the other release packages. `inventory_trash` has no line because its library was reused from an earlier build.
+- `dynamic_light-0.1.1-native-mods.json`: the launcher's record of that build.
