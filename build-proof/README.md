@@ -11,3 +11,8 @@ Horizon Launcher native builds of the 19 packages of release `v0.1.0` against Ni
 
 - `dynamic_light-0.1.1-native-build.log`: build of `dynamic_light-0.1.1.hmod` (SHA-256 `2d41152d31e4d43a0319c9b4fba59a5da8cbdef173e1f072f42dcda6158e971a`) against the same pins, together with the other release packages. `inventory_trash` has no line because its library was reused from an earlier build.
 - `dynamic_light-0.1.1-native-mods.json`: the launcher's record of that build.
+
+## mobs_arena 0.2.1
+
+- `mobs_arena-0.2.1-native-build.log`: build of `mobs_arena-0.2.1.hmod` (SHA-256 `535c137a59123cdd6330bae5785d0dd347ed34cef3ce357ab5b9ce034198dbe0`) on its own against the same pins.
+- `mobs_arena-0.2.1-native-mods.json`: the launcher's record of that build.

@@ -1,0 +1,9 @@
+Planning the build: 368 ms
+Checking the prebuilt game: 12 ms
+Checking the Rust toolchain: 0 ms
+Native mods route: prebuilt-api.
+$ "<launcher>\\launcher\\rust\\1.99.1-x86_64-pc-windows-gnu\\bin\\rustc.exe" "--edition" "2024" "-C" "prefer-dynamic" "-C" "opt-level=3" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt\\c666da0ce8ba97d5542e9d321d40f9df10455e29-x86_64-pc-windows-gnu\\api\\deps" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt\\c666da0ce8ba97d5542e9d321d40f9df10455e29-x86_64-pc-windows-gnu\\api\\host" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt\\c666da0ce8ba97d5542e9d321d40f9df10455e29-x86_64-pc-windows-gnu\\runtime\\deps" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-build\\api-c666da0ce8ba-53706f99cdfb1e7b" "--crate-type" "dylib" "--crate-name" "mod_mobs_arena" "-C" "metadata=mobs_arena" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt\\c666da0ce8ba97d5542e9d321d40f9df10455e29-x86_64-pc-windows-gnu\\runtime\\deps\\mod_api.dll" "--extern" "mod_vocab=<launcher>\\launcher\\native\\prebuilt\\c666da0ce8ba97d5542e9d321d40f9df10455e29-x86_64-pc-windows-gnu\\runtime\\deps\\mod_vocab.dll" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt\\c666da0ce8ba97d5542e9d321d40f9df10455e29-x86_64-pc-windows-gnu\\runtime\\deps\\mod_api.dll" "--out-dir" "<launcher>\\launcher\\native\\prebuilt-build\\api-c666da0ce8ba-53706f99cdfb1e7b" "<launcher>\\launcher\\native\\prebuilt-build\\api-c666da0ce8ba-53706f99cdfb1e7b\\staged\\mobs_arena\\src/lib.rs"
+Compiling mobs_arena: 7029 ms
+Mods compiled against the prebuilt game in 7.3 s
+Installing the build: 6895 ms
+Build completed.
