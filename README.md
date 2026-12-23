@@ -5,10 +5,12 @@ Native mods for [Horizon](https://github.com/horizon-rust/horizon), written in R
 | Mod | What it does |
 | --- | --- |
 | [Advanced Spawners](advanced_spawners) | Craftable spawners you set with a spawn egg and upgrade with materials. |
+| [Better Enchants](better_enchants) | Enchantments go to higher levels with a bigger effect, and tooltips show the real damage and protection. |
 | [Block Preview](block_preview) | Shows a ghost of the block in your hand where it would be placed, with its real orientation. |
 | [Building Wand](building_wand) | A wand that builds lines, walls, floors and cubes from two points, using blocks you carry. |
 | [Chest Finder](chest_finder) | Search for an item in nearby chests, barrels and shulker boxes without opening them. |
 | [Coffin](coffin) | When you die, your items wait in a coffin at the place of your death. |
+| [Colored Bars](colored_bars) | The armour and heart bars keep filling with new colours once they are full. |
 | [Compact Blocks](compact_blocks) | Pack 9 blocks into 1, up to three times, and unpack them whenever you want. |
 | [Custom Skin](custom_skin) | Use a PNG file from your computer as your skin; other players with the mod see it too. |
 | [Durability Alerts](durability_alerts) | Warns you on screen before a tool, weapon or piece of armour breaks. |

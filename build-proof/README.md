@@ -16,3 +16,13 @@ Horizon Launcher native builds of the 19 packages of release `v0.1.0` against Ni
 
 - `mobs_arena-0.2.1-native-build.log`: build of `mobs_arena-0.2.1.hmod` (SHA-256 `535c137a59123cdd6330bae5785d0dd347ed34cef3ce357ab5b9ce034198dbe0`) on its own against the same pins.
 - `mobs_arena-0.2.1-native-mods.json`: the launcher's record of that build.
+
+## better_enchants 0.1.1
+
+- `better_enchants-0.1.1-native-build.log`: build of `better_enchants-0.1.1.hmod` (SHA-256 `0e931f8cb2fb08584a2ebd89e3c8d69c041600a5a0a8f931fb4c14079cffb8f6`) against the same pins, in a test instance together with other mods. Mods without a `Compiling` line were reused from an earlier build.
+- `better_enchants-0.1.1-native-mods.json`: the launcher's record of that build.
+
+## colored_bars 0.1.0
+
+- `colored_bars-0.1.0-native-build.log`: build of `colored_bars-0.1.0.hmod` (SHA-256 `3a692b029c94eec0994d6826dcb02f6653c3de57b98e75f3dfe006758b8295f7`) against the same pins, in a test instance together with other mods. Mods without a `Compiling` line were reused from an earlier build.
+- `colored_bars-0.1.0-native-mods.json`: the launcher's record of that build.
