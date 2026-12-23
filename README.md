@@ -26,6 +26,7 @@ Native mods for [Horizon](https://github.com/horizon-rust/horizon), written in R
 | [Smart Inventory](smart_inventory) | Sort, Quick Stack, Restock and Deposit All buttons for your inventory and chests. |
 | [Tree Feller](tree_feller) | Lumberjack, an axe enchantment that fells a whole tree when you break its base. |
 | [Waila](waila) | Shows what block or creature you are looking at, its mod, its health and the right tool. |
+| [World Map & Waypoints](world_map_waypoints) | A world map that fills in as you explore, with waypoints and a navigation HUD. |
 
 ## Build
 

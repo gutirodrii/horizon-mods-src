@@ -26,3 +26,8 @@ Horizon Launcher native builds of the 19 packages of release `v0.1.0` against Ni
 
 - `colored_bars-0.1.0-native-build.log`: build of `colored_bars-0.1.0.hmod` (SHA-256 `3a692b029c94eec0994d6826dcb02f6653c3de57b98e75f3dfe006758b8295f7`) against the same pins, in a test instance together with other mods. Mods without a `Compiling` line were reused from an earlier build.
 - `colored_bars-0.1.0-native-mods.json`: the launcher's record of that build.
+
+## world_map_waypoints 0.2.1
+
+- `world_map_waypoints-0.2.1-native-build.log`: build of `world_map_waypoints-0.2.1.hmod` (SHA-256 `29f2bdbf7005a81ad46c1d03b6bfe1330e4def8ca02be41871f754d41edc96f0`) on its own against the same pins.
+- `world_map_waypoints-0.2.1-native-mods.json`: the launcher's record of that build.
