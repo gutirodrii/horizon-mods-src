@@ -1,0 +1,46 @@
+native.stage: 483.115 ms
+native.base: 3.402 ms
+native.snapshot: 190.857 ms
+native.consent: 0.831 ms
+native.dependencies: 3.241 ms
+native.sdk: 6.058 ms
+native.fit: 0.294 ms
+native.pins: 1.420 ms
+native.lookup: 156.957 ms
+Planning the build: 364.386 ms
+Checking the prebuilt game: 15.754 ms
+Checking the Rust toolchain: 0.182 ms
+Native mods route: prebuilt.
+custom_skin: mixins compile game code
+$ "<launcher>\\launcher\\rust\\1.99.1-x86_64-pc-windows-gnu\\bin\\rustc.exe" "--edition" "2024" "-C" "prefer-dynamic" "-C" "opt-level=3" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\deps" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\host" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "-L" "native=<launcher>\\launcher\\native\\prebuilt-package\\native" "--crate-type" "dylib" "--crate-name" "mod_better_enchants" "-C" "metadata=better_enchants" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--extern" "mod_vocab=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_vocab.dll" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--out-dir" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b\\staged\\better_enchants\\src/lib.rs"
+Compiling better_enchants: 2328 ms
+$ "<launcher>\\launcher\\rust\\1.99.1-x86_64-pc-windows-gnu\\bin\\rustc.exe" "--edition" "2024" "-C" "prefer-dynamic" "-C" "opt-level=3" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\deps" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\host" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "-L" "native=<launcher>\\launcher\\native\\prebuilt-package\\native" "--crate-type" "dylib" "--crate-name" "mod_building_wand" "-C" "metadata=building_wand" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--extern" "mod_vocab=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_vocab.dll" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--out-dir" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b\\staged\\building_wand\\src/lib.rs"
+Compiling building_wand: 3593 ms
+$ "<launcher>\\launcher\\rust\\1.99.1-x86_64-pc-windows-gnu\\bin\\rustc.exe" "--edition" "2024" "-C" "prefer-dynamic" "-C" "opt-level=3" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\deps" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\host" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "-L" "native=<launcher>\\launcher\\native\\prebuilt-package\\native" "--crate-type" "dylib" "--crate-name" "mod_colored_bars" "-C" "metadata=colored_bars" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--extern" "mod_vocab=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_vocab.dll" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--out-dir" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b\\staged\\colored_bars\\src/lib.rs"
+Compiling colored_bars: 1828 ms
+$ "<launcher>\\launcher\\rust\\1.99.1-x86_64-pc-windows-gnu\\bin\\rustc.exe" "--edition" "2024" "-C" "prefer-dynamic" "-C" "opt-level=3" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\deps" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\host" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "-L" "native=<launcher>\\launcher\\native\\prebuilt-package\\native" "--crate-type" "dylib" "--crate-name" "mod_mobs_arena" "-C" "metadata=mobs_arena" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--extern" "mod_vocab=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_vocab.dll" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--out-dir" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b\\staged\\mobs_arena\\src/lib.rs"
+Compiling mobs_arena: 8513 ms
+$ "<launcher>\\launcher\\rust\\1.99.1-x86_64-pc-windows-gnu\\bin\\rustc.exe" "--edition" "2024" "-C" "prefer-dynamic" "-C" "opt-level=3" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\deps" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\host" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "-L" "native=<launcher>\\launcher\\native\\prebuilt-package\\native" "--crate-type" "dylib" "--crate-name" "mod_tree_feller" "-C" "metadata=tree_feller" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--extern" "mod_vocab=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_vocab.dll" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--out-dir" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b\\staged\\tree_feller\\src/lib.rs"
+Compiling tree_feller: 6296 ms
+$ "<launcher>\\launcher\\rust\\1.99.1-x86_64-pc-windows-gnu\\bin\\rustc.exe" "--edition" "2024" "-C" "prefer-dynamic" "-C" "opt-level=3" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\deps" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-package\\host" "-L" "dependency=<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "-L" "native=<launcher>\\launcher\\native\\prebuilt-package\\native" "--crate-type" "dylib" "--crate-name" "mod_world_map_waypoints" "-C" "metadata=world_map_waypoints" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--extern" "mod_vocab=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_vocab.dll" "--extern" "mod_api=<launcher>\\launcher\\native\\prebuilt-package\\deps\\mod_api.dll" "--out-dir" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b\\staged\\world_map_waypoints\\src/lib.rs"
+Compiling world_map_waypoints: 11275 ms
+$ "<launcher>\\launcher\\native\\tools\\e59da9094f0c\\patched-52eaeef7cac1\\bin\\horizon-mixins.exe" "apply" "--workspace" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b\\patch-workspace" "--mods" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b\\patch-mods" "--out" "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b\\patch-applied"
+{
+  "bridges": 0,
+  "crates": 0,
+  "data": 0,
+  "injections": 2,
+  "modules": 0,
+  "post_build": 0,
+  "seconds": 1.1551257,
+  "stage": "<launcher>\\launcher\\native\\prebuilt-build\\rustc-c666da0ce8ba-53706f99cdfb1e7b\\patch-applied",
+  "stage_changed": true,
+  "states": 0,
+  "status": "ok",
+  "transformation_seconds": 1.1551143
+}
+Applying the mixins to their functions: 1771 ms
+Function replacement: 2 functions patched by 2 mixins, without rebuilding the game (copy 4227 ms, horizon-mixins 1906 ms, compile 8 ms, total 6142 ms)
+Mods compiled against the prebuilt game in 42.0 s
+Installing the build: 27785.407 ms
+Build completed.

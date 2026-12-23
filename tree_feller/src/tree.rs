@@ -16,6 +16,9 @@ pub const MAX_RADIUS: i32 = 8;
 /// Hojas naturales mínimas junto a los troncos para considerar que es un árbol y no una construcción.
 pub const MIN_LEAVES: usize = 4;
 
+/// Pasos por hojas a los que un tronco las mantiene vivas (`LeavesBlock`: con distancia 7 se caen).
+pub const LEAF_REACH: u32 = 6;
+
 pub type Pos = [i32; 3];
 
 /// Lo que importa de un bloque para detectar árboles.
@@ -32,6 +35,24 @@ pub enum Cell {
 /// Un lugar donde mirar bloques.
 pub trait Terrain {
     fn cell(&mut self, pos: Pos) -> Cell;
+}
+
+/// Lo que importa de un bloque para saber qué hojas se caen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Leaf {
+    /// Hoja natural: se cae si ningún tronco la sujeta.
+    Natural,
+    /// Hoja puesta por un jugador: nunca se cae, pero transmite la sujeción a sus vecinas.
+    Placed,
+    /// Bloque que sujeta hojas (cualquier tronco, también los pelados y los de otros árboles).
+    Support,
+    /// Cualquier otra cosa.
+    Other,
+}
+
+/// Un lugar donde mirar hojas.
+pub trait Canopy {
+    fn leaf(&mut self, pos: Pos) -> Leaf;
 }
 
 /// ¿Está `pos` dentro del cubo de detección de un árbol cuya base rota es `origin`?
@@ -103,6 +124,60 @@ pub fn detect(terrain: &mut impl Terrain, origin: Pos) -> Option<Vec<Pos>> {
     Some(logs)
 }
 
+/// Vecinos que comparten cara: por ellos se mide la distancia de las hojas al tronco.
+fn faces(pos: Pos) -> [Pos; 6] {
+    let [x, y, z] = pos;
+    [[x + 1, y, z], [x - 1, y, z], [x, y + 1, z], [x, y - 1, z], [x, y, z + 1], [x, y, z - 1]]
+}
+
+/// Hojas que se caerían solas tras talar `felled` (posiciones donde ya no hay tronco), de abajo arriba.
+///
+/// Es la regla del juego: caen las hojas naturales que sujetaban esos troncos y que no quedan a
+/// [`LEAF_REACH`] pasos o menos de otro tronco en pie. Las del árbol de al lado se quedan.
+pub fn orphan_leaves(canopy: &mut impl Canopy, felled: &[Pos]) -> Vec<Pos> {
+    // Hojas alrededor de los troncos talados. Se mira hasta el doble de lejos porque la sujeción de una
+    // hoja del borde puede llegar desde otro tronco, a su vez a LEAF_REACH pasos.
+    let mut seen: HashSet<Pos> = felled.iter().copied().collect();
+    let mut near: HashMap<Pos, (Leaf, u32)> = HashMap::new();
+    let mut supported: HashMap<Pos, u32> = HashMap::new();
+    let mut supports = VecDeque::new();
+    let mut queue: VecDeque<(Pos, u32)> = felled.iter().map(|&pos| (pos, 0)).collect();
+    while let Some((pos, steps)) = queue.pop_front() {
+        for next in faces(pos) {
+            if !seen.insert(next) {
+                continue;
+            }
+            match canopy.leaf(next) {
+                leaf @ (Leaf::Natural | Leaf::Placed) if steps < 2 * LEAF_REACH => {
+                    near.insert(next, (leaf, steps + 1));
+                    queue.push_back((next, steps + 1));
+                }
+                Leaf::Support => supports.push_back((next, 0)),
+                _ => {}
+            }
+        }
+    }
+    // Desde los troncos que siguen en pie, qué hojas quedan sujetas.
+    while let Some((pos, steps)) = supports.pop_front() {
+        if steps == LEAF_REACH {
+            continue;
+        }
+        for next in faces(pos) {
+            if near.contains_key(&next) && !supported.contains_key(&next) {
+                supported.insert(next, steps + 1);
+                supports.push_back((next, steps + 1));
+            }
+        }
+    }
+    let mut leaves: Vec<Pos> = near
+        .into_iter()
+        .filter(|(pos, (leaf, steps))| *leaf == Leaf::Natural && *steps <= LEAF_REACH && !supported.contains_key(pos))
+        .map(|(pos, _)| pos)
+        .collect();
+    leaves.sort_by_key(|p| (p[1], p[0], p[2]));
+    leaves
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,6 +214,77 @@ mod tests {
         fn cell(&mut self, pos: Pos) -> Cell {
             self.0.get(&pos).copied().unwrap_or(Cell::Other)
         }
+    }
+
+    /// Para las hojas, en el mundo de juguete todos los troncos sujetan.
+    impl Canopy for Toy {
+        fn leaf(&mut self, pos: Pos) -> Leaf {
+            match self.cell(pos) {
+                Cell::Log => Leaf::Support,
+                Cell::Leaves => Leaf::Natural,
+                Cell::Other => Leaf::Other,
+            }
+        }
+    }
+
+    /// Tala los troncos y devuelve las hojas que se caen.
+    fn fell(world: &mut Toy, logs: &[Pos]) -> Vec<Pos> {
+        for pos in logs {
+            world.0.remove(pos);
+        }
+        orphan_leaves(world, logs)
+    }
+
+    #[test]
+    fn a_lone_tree_loses_every_leaf() {
+        let mut world = oak();
+        let all = world.0.values().filter(|c| **c == Cell::Leaves).count();
+        let logs = detect(&mut world, [0, 1, 0]).expect("un árbol");
+        let leaves = fell(&mut world, &logs);
+        assert_eq!(leaves.len(), all);
+        assert!(leaves.windows(2).all(|w| w[0][1] <= w[1][1]), "de abajo arriba");
+    }
+
+    #[test]
+    fn leaves_held_by_another_tree_stay() {
+        // Una fila de hojas de x=1 a x=11 entre el tronco talado (x=0) y otro en pie (x=12).
+        let mut world = Toy::default();
+        for x in 1..=11 {
+            world.set([x, 5, 0], Cell::Leaves);
+        }
+        world.set([12, 5, 0], Cell::Log);
+        let leaves = orphan_leaves(&mut world, &[[0, 5, 0]]);
+        assert_eq!(leaves, (1..=5).map(|x| [x, 5, 0]).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn leaves_still_held_by_the_same_tree_stay() {
+        // El hacha se rompe tras el primer tronco: la copa sigue sujeta por los demás.
+        assert!(fell(&mut oak(), &[[0, 1, 0]]).is_empty());
+    }
+
+    #[test]
+    fn leaves_touching_only_by_an_edge_are_not_reached() {
+        let mut world = Toy::default();
+        world.set([1, 5, 0], Cell::Leaves).set([2, 6, 0], Cell::Leaves);
+        assert_eq!(orphan_leaves(&mut world, &[[0, 5, 0]]), vec![[1, 5, 0]]);
+    }
+
+    #[test]
+    fn placed_leaves_stay_but_pass_the_support_on() {
+        struct Row(bool);
+        impl Canopy for Row {
+            fn leaf(&mut self, pos: Pos) -> Leaf {
+                match pos {
+                    [1 | 3, 0, 0] => Leaf::Natural,
+                    [2, 0, 0] => Leaf::Placed,
+                    [4, 0, 0] if self.0 => Leaf::Support,
+                    _ => Leaf::Other,
+                }
+            }
+        }
+        assert_eq!(orphan_leaves(&mut Row(false), &[[0, 0, 0]]), vec![[1, 0, 0], [3, 0, 0]]);
+        assert!(orphan_leaves(&mut Row(true), &[[0, 0, 0]]).is_empty());
     }
 
     fn oak() -> Toy {

@@ -1,7 +1,7 @@
 id = "tree_feller"
 name = "Tree Feller"
-version = "0.1.0"
-description = "Lumberjack, an axe enchantment that fells a whole tree when you break its base."
+version = "0.2.0"
+description = "Lumberjack, an axe enchantment that fells a whole tree, leaves included, when you break its base."
 authors = ["gutirodrii"]
 license = "MIT"
 homepage = "https://github.com/gutirodrii/horizon-mods-src/tree/main/tree_feller"

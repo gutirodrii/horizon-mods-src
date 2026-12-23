@@ -2,7 +2,7 @@
 //!
 //! El encantamiento en sí es un dato (`data/tree_feller/enchantment/lenador.json`): sale en la mesa de
 //! encantamientos, en libros y en el yunque. Este código le da el efecto: al romper la base de un
-//! árbol con un hacha que lo lleve, se talan todos sus troncos (ver [`tree`]).
+//! árbol con un hacha que lo lleve, se talan todos sus troncos y se caen sus hojas (ver [`tree`]).
 mod tree;
 
 use std::collections::HashMap;
@@ -14,7 +14,7 @@ use mod_api::{
     LevelHost, LevelRef, LivingRef, PlayerRef, ServerHost, Tag,
 };
 
-use crate::tree::{Cell, Pos, Terrain};
+use crate::tree::{Canopy, Cell, Leaf, Pos, Terrain};
 
 /// Id del encantamiento (`data/tree_feller/enchantment/lenador.json`).
 const ENCHANTMENT: &str = "tree_feller:lenador";
@@ -117,6 +117,34 @@ impl Terrain for World<'_> {
     }
 }
 
+/// Las hojas, con la misma regla que usa el juego para dejarlas caer.
+struct Leaves<'a> {
+    host: &'a dyn Host,
+    level: LevelRef,
+    kinds: HashMap<mod_api::BlockKey, Leaf>,
+}
+
+impl Canopy for Leaves<'_> {
+    fn leaf(&mut self, pos: Pos) -> Leaf {
+        let host = self.host;
+        let Some(block) = self.level.block(host, pos) else { return Leaf::Other };
+        let kind = *self.kinds.entry(block).or_insert_with(|| {
+            let tagged = |tag| host.block_in_tag(block, tag).unwrap_or(false);
+            if tagged("minecraft:prevents_nearby_leaf_decay") || tagged("minecraft:logs") {
+                Leaf::Support
+            } else if tagged("minecraft:leaves") {
+                Leaf::Natural
+            } else {
+                Leaf::Other
+            }
+        });
+        match kind {
+            Leaf::Natural if self.level.block_property(host, pos, "persistent").as_deref() == Some("true") => Leaf::Placed,
+            kind => kind,
+        }
+    }
+}
+
 /// Une las pilas que se pueden apilar, hasta el máximo de cada objeto, en el orden en que llegaron.
 fn merge(host: &dyn Host, stacks: Vec<ItemStack>) -> Vec<ItemStack> {
     let mut merged: Vec<ItemStack> = Vec::new();
@@ -190,17 +218,31 @@ impl Hooks for Mod {
         let _guard = BusyGuard(&self.busy);
         *self.felling.lock().unwrap() = Felling { player: uuid, logs: logs.clone(), ..Felling::default() };
 
+        let mut felled = Vec::with_capacity(logs.len());
         for pos in logs {
             // Si el hacha se rompe, la tala se detiene aquí: ya no hay herramienta con la que seguir.
             if main_hand(&*host, player).is_none_or(|stack| stack.count() == 0) {
                 break;
             }
-            player.destroy_block(host, pos, false);
+            if player.destroy_block(host, pos, false) {
+                felled.push(pos);
+            }
+        }
+
+        // Las hojas que se han quedado sin tronco caen ya, sin esperar. Su botín es el de la caída natural: sin
+        // herramienta ni jugador, así que ni Fortuna ni Toque de Seda lo cambian y el hacha no se gasta.
+        let orphans = tree::orphan_leaves(&mut Leaves { host: &*host, level, kinds: HashMap::new() }, &felled);
+        let mut leaf_stacks = Vec::new();
+        for pos in orphans {
+            if let Ok(Some(drops)) = level.destroy_block(host, pos, true, None, true) {
+                leaf_stacks.extend(drops);
+            }
         }
         drop(_guard);
 
         // Todos los drops, juntos y fusionados, en la base del árbol; así no llueven objetos desde la copa.
-        let Felling { stacks, experience, .. } = std::mem::take(&mut *self.felling.lock().unwrap());
+        let Felling { mut stacks, experience, .. } = std::mem::take(&mut *self.felling.lock().unwrap());
+        stacks.extend(leaf_stacks);
         for stack in merge(&*host, stacks) {
             let _ = level.pop_resource(host, origin, stack);
         }

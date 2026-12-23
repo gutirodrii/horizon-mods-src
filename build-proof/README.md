@@ -31,3 +31,8 @@ Horizon Launcher native builds of the 19 packages of release `v0.1.0` against Ni
 
 - `world_map_waypoints-0.2.1-native-build.log`: build of `world_map_waypoints-0.2.1.hmod` (SHA-256 `29f2bdbf7005a81ad46c1d03b6bfe1330e4def8ca02be41871f754d41edc96f0`) on its own against the same pins.
 - `world_map_waypoints-0.2.1-native-mods.json`: the launcher's record of that build.
+
+## tree_feller 0.2.0
+
+- `tree_feller-0.2.0-native-build.log`: build of `tree_feller-0.2.0.hmod` (SHA-256 `f77379380975b315cc2ac397a7f37baac1f5a448058b38bd6433418b18d5be77`) against the same pins, in a test instance together with other mods. Mods without a `Compiling` line were reused from an earlier build.
+- `tree_feller-0.2.0-native-mods.json`: the launcher's record of that build.
