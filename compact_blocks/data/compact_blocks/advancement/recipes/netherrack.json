@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_block": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:netherrack"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_block"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "compact_blocks:compact_netherrack",
+      "compact_blocks:compact_netherrack_unpack",
+      "compact_blocks:double_compact_netherrack",
+      "compact_blocks:double_compact_netherrack_unpack",
+      "compact_blocks:triple_compact_netherrack",
+      "compact_blocks:triple_compact_netherrack_unpack"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "mobs_arena:ovillo_de_seda",
+  "mobs_arena:ovillo_de_seda"
+ ],
+ "result": {
+  "id": "mobs_arena:saco_de_huevos",
+  "count": 1
+ }
+}

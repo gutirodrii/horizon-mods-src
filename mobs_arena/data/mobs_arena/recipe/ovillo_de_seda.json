@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  "minecraft:string",
+  "minecraft:string",
+  "minecraft:string",
+  "minecraft:string",
+  "minecraft:string",
+  "minecraft:string",
+  "minecraft:string",
+  "minecraft:string"
+ ],
+ "result": {
+  "id": "mobs_arena:ovillo_de_seda",
+  "count": 1
+ }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "compact_blocks:block/compact_stone"
+    }
+  }
+}

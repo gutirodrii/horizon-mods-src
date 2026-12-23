@@ -12,5 +12,10 @@
   "block.mobs_arena.medula_osea": "Médula ósea",
   "item.mobs_arena.medula_osea": "Médula ósea",
   "block.mobs_arena.trofeo_esqueleto": "Trofeo Esqueleto",
-  "item.mobs_arena.trofeo_esqueleto": "Trofeo Esqueleto"
+  "item.mobs_arena.trofeo_esqueleto": "Trofeo Esqueleto",
+  "item.mobs_arena.ovillo_de_seda": "Ovillo de seda",
+  "block.mobs_arena.saco_de_huevos": "Saco de huevos",
+  "item.mobs_arena.saco_de_huevos": "Saco de huevos",
+  "block.mobs_arena.trofeo_arana": "Trofeo Araña",
+  "item.mobs_arena.trofeo_arana": "Trofeo Araña"
 }

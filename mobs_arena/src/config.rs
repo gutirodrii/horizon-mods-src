@@ -12,6 +12,16 @@ pub struct DayStats {
     pub scale: f32,
 }
 
+/// Enemigos especiales que forman parte de la oleada, sin sumar ninguno al total.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Special {
+    None,
+    /// Baby Zombies.
+    Babies,
+    /// Arañas de cueva: envenenan.
+    Poisonous,
+}
+
 /// Descripción de una criatura: estadísticas base de los días 1-4, jefe y N.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CreatureSpec {
@@ -22,8 +32,8 @@ pub struct CreatureSpec {
     pub boss_health: f32,
     pub boss_damage: f32,
     pub boss_scale: f32,
-    /// ¿Lleva bebés la oleada? (Zombie sí; Esqueleto no tiene).
-    pub babies: bool,
+    /// Parte de la oleada que es distinta del resto (10, 20, 30 y 40 % según el día).
+    pub special: Special,
 }
 
 pub const ZOMBIE: CreatureSpec = CreatureSpec {
@@ -34,7 +44,7 @@ pub const ZOMBIE: CreatureSpec = CreatureSpec {
     boss_health: 200.0,
     boss_damage: 15.0,
     boss_scale: 3.0,
-    babies: true,
+    special: Special::Babies,
 };
 
 /// Esqueleto: N = 10, la mitad con espada de hueso y la otra mitad con arco, sin bebés.
@@ -47,23 +57,41 @@ pub const SKELETON: CreatureSpec = CreatureSpec {
     boss_health: 400.0,
     boss_damage: 18.0,
     boss_scale: 3.0,
-    babies: false,
+    special: Special::None,
 };
+
+/// Araña: N = 10, con arañas de cueva venenosas entre ellas. La vida base es la de una araña
+/// vanilla. Jefe de 600 PV y 21 de daño que salta sobre el jugador y deja telarañas.
+pub const SPIDER: CreatureSpec = CreatureSpec {
+    id: "spider",
+    n: 10,
+    base_health: 16.0,
+    base_damage: 2.0,
+    boss_health: 600.0,
+    boss_damage: 21.0,
+    boss_scale: 3.0,
+    special: Special::Poisonous,
+};
+
+/// Vida de una araña de cueva respecto a la de una araña del mismo día (12 frente a 16, como en vanilla).
+pub const CAVE_SPIDER_HEALTH: f32 = 0.75;
 
 /// Criaturas con arenas jugables, en el orden del roadmap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Creature {
     Zombie,
     Skeleton,
+    Spider,
 }
 
 impl Creature {
-    pub const ALL: [Creature; 2] = [Creature::Zombie, Creature::Skeleton];
+    pub const ALL: [Creature; 3] = [Creature::Zombie, Creature::Skeleton, Creature::Spider];
 
     pub fn id(self) -> &'static str {
         match self {
             Creature::Zombie => "zombie",
             Creature::Skeleton => "skeleton",
+            Creature::Spider => "spider",
         }
     }
 
@@ -85,6 +113,7 @@ impl Creature {
         match self {
             Creature::Zombie => "Zombie",
             Creature::Skeleton => "Esqueleto",
+            Creature::Spider => "Araña",
         }
     }
 
@@ -93,14 +122,41 @@ impl Creature {
         match self {
             Creature::Zombie => "Zombie colosal",
             Creature::Skeleton => "Esqueleto colosal",
+            Creature::Spider => "Araña colosal",
         }
+    }
+
+    /// «al Zombie colosal», «a la Araña colosal».
+    pub fn to_boss(self) -> String {
+        format!("{} {}", if self.feminine() { "a la" } else { "al" }, self.boss_name())
+    }
+
+    /// Género del nombre, para que concuerden los textos.
+    pub fn feminine(self) -> bool {
+        self == Creature::Spider
+    }
+
+    /// «Zombie completado», «Araña completada».
+    pub fn completed(self) -> String {
+        format!("{} {}", self.name(), if self.feminine() { "completada" } else { "completado" })
+    }
+
+    /// Criatura anterior del roadmap, cuyo jefe la desbloquea.
+    pub fn previous(self) -> Option<Creature> {
+        Self::ALL.iter().position(|c| *c == self)?.checked_sub(1).map(|i| Self::ALL[i])
     }
 
     /// Entidad vanilla de sus enemigos.
     pub fn entity(self) -> &'static str {
+        self.entities()[0]
+    }
+
+    /// Todas las entidades de sus oleadas: la normal y, si la hay, la especial.
+    pub fn entities(self) -> &'static [&'static str] {
         match self {
-            Creature::Zombie => "minecraft:zombie",
-            Creature::Skeleton => "minecraft:skeleton",
+            Creature::Zombie => &["minecraft:zombie"],
+            Creature::Skeleton => &["minecraft:skeleton"],
+            Creature::Spider => &["minecraft:spider", "minecraft:cave_spider"],
         }
     }
 
@@ -109,6 +165,7 @@ impl Creature {
         match self {
             Creature::Zombie => 'z',
             Creature::Skeleton => 's',
+            Creature::Spider => 'a',
         }
     }
 
@@ -121,6 +178,7 @@ impl Creature {
         match self {
             Creature::Zombie => "mobs_arena:trofeo_zombie",
             Creature::Skeleton => "mobs_arena:trofeo_esqueleto",
+            Creature::Spider => "mobs_arena:trofeo_arana",
         }
     }
 
@@ -129,6 +187,7 @@ impl Creature {
         let (base, n) = match self {
             Creature::Zombie => (ZOMBIE, &ZOMBIE_N),
             Creature::Skeleton => (SKELETON, &SKELETON_N),
+            Creature::Spider => (SPIDER, &SPIDER_N),
         };
         CreatureSpec { n: n.load(std::sync::atomic::Ordering::Relaxed), ..base }
     }
@@ -137,6 +196,7 @@ impl Creature {
 /// N de cada criatura leída del fichero de configuración.
 static ZOMBIE_N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(ZOMBIE.n);
 static SKELETON_N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(SKELETON.n);
+static SPIDER_N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(SPIDER.n);
 
 /// Límites de N: con 30, el día 4 ya son 120 zombis.
 pub const N_RANGE: (u32, u32) = (1, 30);
@@ -146,7 +206,8 @@ pub const CONFIG_DEFAULT: &str = "# Mobs Arena\n\
 # N: enemigos del día 1 de cada criatura. Los días 2, 3 y 4 traen 2N, 3N y 4N.\n\
 # Entre 1 y 30. Se aplica al guardar el fichero, desde la siguiente oleada.\n\
 zombie_n = 10\n\
-skeleton_n = 10\n";
+skeleton_n = 10\n\
+spider_n = 10\n";
 
 /// El Zombie con la N configurada.
 pub fn zombie() -> CreatureSpec {
@@ -172,10 +233,11 @@ pub fn apply_config(text: &str) {
     use std::sync::atomic::Ordering::Relaxed;
     ZOMBIE_N.store(parse_n(text, "zombie_n", ZOMBIE.n), Relaxed);
     SKELETON_N.store(parse_n(text, "skeleton_n", SKELETON.n), Relaxed);
+    SPIDER_N.store(parse_n(text, "spider_n", SPIDER.n), Relaxed);
 }
 
-/// Orden secuencial de criaturas; de momento solo se define el Zombie y se desbloquea el Skeleton.
-pub const ORDER: [&str; 2] = ["zombie", "skeleton"];
+/// Orden secuencial de criaturas: cada jefe desbloquea la siguiente.
+pub const ORDER: [&str; 3] = ["zombie", "skeleton", "spider"];
 
 /// Experiencia del jefe de la criatura `id`: 1000 la del primer jefe y 500 más por cada
 /// criatura siguiente del orden (Esqueleto 1500, la tercera 2000...). La primera victoria
@@ -236,8 +298,8 @@ impl CreatureSpec {
     }
 }
 
-/// Baby Zombies del día: día × 10 % del total, sin añadir enemigos (día 5: ninguno).
-pub fn baby_count(total: u32, day: u8) -> u32 {
+/// Enemigos especiales del día (Baby Zombies, arañas venenosas): día × 10 % del total, sin añadir enemigos (día 5: ninguno).
+pub fn special_count(total: u32, day: u8) -> u32 {
     if !(1..=4).contains(&day) {
         return 0;
     }
@@ -266,6 +328,8 @@ mod tests {
         assert_eq!(boss_xp("zombie", false), 100);
         assert_eq!(boss_xp("skeleton", true), 1500);
         assert_eq!(boss_xp("skeleton", false), 150);
+        assert_eq!(boss_xp("spider", true), 2000);
+        assert_eq!(boss_xp("spider", false), 200);
     }
 
     #[test]
@@ -285,7 +349,7 @@ mod tests {
 
     #[test]
     fn babies_are_part_of_the_wave() {
-        let babies: Vec<_> = (1..=5).map(|d| baby_count(ZOMBIE.enemy_count(d), d)).collect();
+        let babies: Vec<_> = (1..=5).map(|d| special_count(ZOMBIE.enemy_count(d), d)).collect();
         assert_eq!(babies, [1, 4, 9, 16, 0]);
     }
 
@@ -317,7 +381,26 @@ mod tests {
         assert_eq!(counts, [10, 20, 30, 40, 1]);
         assert_eq!(s.stats(5).health, 400.0);
         assert_eq!(s.stats(5).damage, 18.0);
-        assert!(!s.babies);
+        assert_eq!(s.special, Special::None);
+    }
+
+    #[test]
+    fn spider_table() {
+        let s = SPIDER;
+        let counts: Vec<_> = (1..=5).map(|d| s.enemy_count(d)).collect();
+        assert_eq!(counts, [10, 20, 30, 40, 1]);
+        let hp: Vec<_> = (1..=5).map(|d| s.stats(d).health).collect();
+        assert_eq!(hp, [16.0, 19.2, 24.0, 24.0, 600.0]);
+        assert_eq!(s.stats(5).damage, 21.0);
+        assert_eq!(parse_n(CONFIG_DEFAULT, "spider_n", 1), 10);
+    }
+
+    #[test]
+    fn each_boss_unlocks_the_next_creature() {
+        assert_eq!(Creature::Zombie.previous(), None);
+        assert_eq!(Creature::Spider.previous(), Some(Creature::Skeleton));
+        assert_eq!(Creature::Spider.to_boss(), "a la Araña colosal");
+        assert_eq!(Creature::ALL.map(Creature::id), ORDER);
     }
 
     #[test]

@@ -1,0 +1,19 @@
+{
+  "values": [
+    "compact_blocks:compact_soul_sand",
+    "compact_blocks:double_compact_soul_sand",
+    "compact_blocks:triple_compact_soul_sand",
+    "compact_blocks:compact_dirt",
+    "compact_blocks:double_compact_dirt",
+    "compact_blocks:triple_compact_dirt",
+    "compact_blocks:compact_sand",
+    "compact_blocks:double_compact_sand",
+    "compact_blocks:triple_compact_sand",
+    "compact_blocks:compact_red_sand",
+    "compact_blocks:double_compact_red_sand",
+    "compact_blocks:triple_compact_red_sand",
+    "compact_blocks:compact_gravel",
+    "compact_blocks:double_compact_gravel",
+    "compact_blocks:triple_compact_gravel"
+  ]
+}

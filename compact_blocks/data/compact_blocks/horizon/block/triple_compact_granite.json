@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:granite",
+  "properties": {
+    "hardness": 4.5,
+    "explosion_resistance": 18.0,
+    "sounds": "minecraft:granite"
+  }
+}

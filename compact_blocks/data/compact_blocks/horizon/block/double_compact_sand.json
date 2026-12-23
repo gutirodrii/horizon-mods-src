@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:clay",
+  "properties": {
+    "hardness": 1.0,
+    "explosion_resistance": 1.0,
+    "sounds": "minecraft:sand"
+  }
+}

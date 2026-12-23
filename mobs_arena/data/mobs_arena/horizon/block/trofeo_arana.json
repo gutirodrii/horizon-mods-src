@@ -1,0 +1,48 @@
+{
+ "template": "minecraft:glass",
+ "properties": {
+  "hardness": 2.0,
+  "explosion_resistance": 6.0,
+  "sounds": "minecraft:white_wool",
+  "light": 5
+ },
+ "state_properties": {
+  "facing": {
+   "type": "enum",
+   "values": [
+    "north",
+    "south",
+    "east",
+    "west"
+   ]
+  }
+ },
+ "default_state": {
+  "facing": "north"
+ },
+ "shapes": {
+  "default": [
+   [
+    0.125,
+    0,
+    0.125,
+    0.875,
+    0.25,
+    0.875
+   ],
+   [
+    0.1,
+    0.25,
+    0.05,
+    0.9,
+    0.8,
+    0.95
+   ]
+  ]
+ },
+ "components": {
+  "minecraft:max_stack_size": 1,
+  "minecraft:rarity": "epic",
+  "minecraft:enchantment_glint_override": true
+ }
+}

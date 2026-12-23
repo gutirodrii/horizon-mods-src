@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:smooth_basalt",
+  "properties": {
+    "hardness": 1.875,
+    "explosion_resistance": 6.3,
+    "sounds": "minecraft:basalt"
+  }
+}

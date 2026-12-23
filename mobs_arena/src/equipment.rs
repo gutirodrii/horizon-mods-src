@@ -139,6 +139,20 @@ pub fn roll_skeleton(seed: u64, archer: bool) -> Loadout {
     Loadout { weapon, armor: roll_armor(&mut rng) }
 }
 
+/// Efectos del día 4 de una araña, que no puede llevar armas ni armadura.
+pub const SPIDER_EFFECTS: [&str; 4] = ["minecraft:speed", "minecraft:strength", "minecraft:resistance", "minecraft:invisibility"];
+
+/// Uno o dos efectos distintos al azar para una araña del día 4.
+pub fn roll_spider_effects(seed: u64) -> Vec<&'static str> {
+    let mut rng = Rng::new(seed);
+    let first = rng.below(SPIDER_EFFECTS.len());
+    let mut out = vec![SPIDER_EFFECTS[first]];
+    if rng.chance(35) {
+        out.push(SPIDER_EFFECTS[(first + 1 + rng.below(SPIDER_EFFECTS.len() - 1)) % SPIDER_EFFECTS.len()]);
+    }
+    out
+}
+
 /// Multiplicador del daño de las flechas por el encantamiento Poder (como el vanilla: +25 % por nivel +25 %).
 pub fn power_bonus(piece: &Piece) -> f32 {
     piece.enchants.iter().find(|(n, _)| *n == "minecraft:power").map_or(1.0, |(_, l)| 1.0 + 0.25 * f32::from(*l + 1))
@@ -224,6 +238,18 @@ mod tests {
         }
         let p = Piece { item: BOW.into(), enchants: vec![("minecraft:power", 3)] };
         assert!((power_bonus(&p) - 2.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn spider_effects_are_distinct_and_all_appear() {
+        let mut seen = std::collections::HashSet::new();
+        for seed in 0..500 {
+            let effects = roll_spider_effects(seed);
+            assert!((1..=2).contains(&effects.len()));
+            assert!(effects.len() == 1 || effects[0] != effects[1]);
+            seen.extend(effects);
+        }
+        assert_eq!(seen.len(), SPIDER_EFFECTS.len());
     }
 
     #[test]

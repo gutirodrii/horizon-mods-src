@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "compact_blocks:block/double_compact_netherrack"
+    }
+  }
+}

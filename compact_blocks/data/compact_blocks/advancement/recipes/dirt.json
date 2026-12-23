@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_block": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:dirt"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_block"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "compact_blocks:compact_dirt",
+      "compact_blocks:compact_dirt_unpack",
+      "compact_blocks:double_compact_dirt",
+      "compact_blocks:double_compact_dirt_unpack",
+      "compact_blocks:triple_compact_dirt",
+      "compact_blocks:triple_compact_dirt_unpack"
+    ]
+  }
+}

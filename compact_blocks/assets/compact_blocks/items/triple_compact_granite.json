@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "compact_blocks:block/triple_compact_granite"
+  }
+}

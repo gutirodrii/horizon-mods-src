@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:calcite",
+  "properties": {
+    "hardness": 1.125,
+    "explosion_resistance": 1.125,
+    "sounds": "minecraft:calcite"
+  }
+}

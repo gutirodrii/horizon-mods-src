@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "compact_blocks:triple_compact_end_stone"
+  ],
+  "result": {
+    "count": 9,
+    "id": "compact_blocks:double_compact_end_stone"
+  }
+}

@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "mobs_arena:item/ovillo_de_seda"
+ }
+}

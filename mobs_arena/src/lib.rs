@@ -5,9 +5,11 @@ pub mod config;
 mod decor;
 pub mod equipment;
 pub mod health_bar;
+pub mod nido;
 pub mod osario;
 pub mod portal;
 pub mod progress;
+pub mod salto;
 pub mod victory;
 pub mod wave;
 
@@ -17,7 +19,7 @@ use std::sync::Mutex;
 use mod_api::{
     self, BlockKey, ChunkAccess, ChunkGenerator, DimensionSettings, EntityRef, Flow, Hooks,
     HostBlockStates, HostSide, InteractionResult, ItemPart, LivingRef, RegistrationContext, Registrar,
-    ActiveEffect, ItemStack, MobRef, PlayerRef, RuntimeGenerator, RuntimeLevel, ServerHost, SpawnReason, Tag, ServerTickEvent, ServerTickPhase, Text,
+    ActiveEffect, Compound, ItemStack, MobRef, PlayerRef, RuntimeGenerator, RuntimeLevel, ServerHost, SpawnReason, Tag, ServerTickEvent, ServerTickPhase, Text,
 };
 
 pub const MOD_ID: &str = "mobs_arena";
@@ -52,6 +54,12 @@ struct Run {
     windup_until: Option<u32>,
     /// Lluvia de huesos del jefe Esqueleto en curso: hasta qué tick dura.
     rain_until: Option<u32>,
+    /// Salto de la Araña colosal: dónde va a caer, el vuelo en curso y hasta cuándo queda aturdida.
+    aim: Option<[f64; 3]>,
+    leap: Option<salto::Leap>,
+    stun_until: Option<u32>,
+    /// Telarañas que dejó un salto y el tick en el que se deshacen.
+    webs: Vec<([i32; 3], u32)>,
     /// Día ganado: experiencia recibida y si era la primera vez (para la pantalla de victoria).
     won: Option<(u32, bool)>,
 }
@@ -59,12 +67,14 @@ struct Run {
 const ENEMY_TAG: &str = "mobs_arena:enemy";
 /// Ticks de cuenta atrás antes de que aparezca la oleada.
 /// Recetas del mod que se entregan al jugador.
-const RECIPES: [&str; 5] = [
+const RECIPES: [&str; 7] = [
     "mobs_arena:carne_prensada",
     "mobs_arena:jugo_de_carne_podrida",
     "mobs_arena:libro_arenas",
     "mobs_arena:fragmento_de_medula",
     "mobs_arena:medula_osea",
+    "mobs_arena:ovillo_de_seda",
+    "mobs_arena:saco_de_huevos",
 ];
 const BOOK_ITEM: &str = "mobs_arena:libro_arenas";
 /// Marca en los datos del jugador: ya recibió el libro de las arenas en este mundo.
@@ -73,7 +83,7 @@ const CH_REQUEST: &str = "mobs_arena:request";
 const CH_STATE: &str = "mobs_arena:state";
 const CH_VICTORY: &str = "mobs_arena:victory";
 
-/// Petición del cliente al servidor: `action` 0 = sincronizar el progreso, 1 = jugar el día `day`,
+/// Petición del cliente al servidor: `action` 0 = sincronizar el progreso,
 /// 2 = seguir al día siguiente tras ganar, 3 = salir de la arena (tras ganar o abandonando).
 #[derive(mod_api::PayloadCodec)]
 struct Request {
@@ -114,6 +124,8 @@ const CH_RAIN: &str = "mobs_arena:rain";
 
 /// Cliente: partícula de hueso y ticks que le quedan a la lluvia que está viendo.
 static BONE_PARTICLE: std::sync::OnceLock<mod_api::ParticleKey> = std::sync::OnceLock::new();
+/// Hebra de seda: marca el suelo donde va a caer la Araña colosal.
+static SILK_PARTICLE: std::sync::OnceLock<mod_api::ParticleKey> = std::sync::OnceLock::new();
 static RAIN_LEFT: Mutex<u32> = Mutex::new(0);
 
 /// Huesos cayendo alrededor de la cámara mientras dura la lluvia del jefe.
@@ -189,19 +201,12 @@ fn with_screen<R>(f: impl FnOnce(&mut Screen) -> R) -> R {
     f(&mut SCREEN.lock().unwrap_or_else(|e| e.into_inner()))
 }
 
-/// El servidor atiende al libro: manda el progreso o abre la arena del día pedido.
+/// El servidor atiende al libro y a la pantalla de victoria. Desde el libro no se entra a ninguna
+/// arena: solo por los portales (ver [`check_portal_entries`]).
 fn handle_request(req: Request, cx: &mut dyn mod_api::IPayloadContext) -> Result<(), String> {
     let player = cx.player().map_err(|e| format!("{e:?}"))?;
     let host = cx.server_host().map_err(|e| format!("{e:?}"))?;
     let uuid = player.uuid();
-    if req.action.0 == 1 {
-        let creature = Creature::from_index(req.creature.0);
-        let day = req.day.0.clamp(1, i32::from(config::DAYS)) as u8;
-        let busy = in_arena(host, player) || with_travel(|t| t.entering.iter().any(|(u, ..)| *u == uuid));
-        if !busy && load_progress(host, player).can_play(creature.id(), day) {
-            enter_arena(host, uuid, creature, day);
-        }
-    }
     if let (2 | 3, Some(dim)) = (req.action.0, player.dimension(host).map(|d| d.to_string()).filter(|d| is_arena_level(d))) {
         let done = with_travel(|t| t.runs.get(&dim).filter(|r| r.done).map(|r| (r.creature, r.day)));
         match (req.action.0, done) {
@@ -348,11 +353,13 @@ static JUICE_KEYS: std::sync::OnceLock<JuiceKeys> = std::sync::OnceLock::new();
 static JUICE_CELLS: Mutex<Vec<[i32; 3]>> = Mutex::new(Vec::new());
 const JUICE_CELLS_MAX: usize = 1024;
 
-/// Vertidos de jugo y médulas colocadas pendientes de comprobar (el bloque se coloca después del aviso).
+/// Vertidos de jugo y médulas o sacos colocados pendientes de comprobar (el bloque se coloca después del aviso).
 static POURS: Mutex<Vec<(u128, [i32; 3])>> = Mutex::new(Vec::new());
 
 /// Bloque de la médula ósea, el «líquido» del altar del Esqueleto.
 const MARROW_BLOCK: &str = "mobs_arena:medula_osea";
+/// Bloque del saco de huevos, lo que llena el nido de la Araña.
+const SACK_BLOCK: &str = "mobs_arena:saco_de_huevos";
 
 /// Qué portal forma una celda: comprueba sus bloques con las claves del mundo.
 struct Portals {
@@ -360,6 +367,8 @@ struct Portals {
     dirt: [BlockKey; 2],
     marrow: BlockKey,
     bone: BlockKey,
+    sack: BlockKey,
+    wool: BlockKey,
 }
 
 impl Portals {
@@ -370,6 +379,8 @@ impl Portals {
             dirt: [host.block_key("minecraft:dirt")?, host.block_key("minecraft:coarse_dirt")?],
             marrow: host.block_key(MARROW_BLOCK)?,
             bone: host.block_key("minecraft:bone_block")?,
+            sack: host.block_key(SACK_BLOCK)?,
+            wool: host.block_key("minecraft:white_wool")?,
         })
     }
 
@@ -380,16 +391,17 @@ impl Portals {
         if state == self.juice {
             let wall = |p| block(p).is_some_and(|s| self.dirt.contains(&s.block()));
             portal::find_complete(cell, wall, |p| block(p) == Some(self.juice)).map(|_| Creature::Zombie)
-        } else if state.block() == self.marrow {
-            let wall = |p| block(p).is_some_and(|s| s.block() == self.bone);
-            portal::find_complete(cell, wall, |p| block(p).is_some_and(|s| s.block() == self.marrow)).map(|_| Creature::Skeleton)
         } else {
-            None
+            let (fill, frame, creature) = [(self.marrow, self.bone, Creature::Skeleton), (self.sack, self.wool, Creature::Spider)]
+                .into_iter()
+                .find(|(fill, ..)| *fill == state.block())?;
+            let is = |p, key| block(p).is_some_and(|s| s.block() == key);
+            portal::find_complete(cell, |p| is(p, frame), |p| is(p, fill)).map(|_| creature)
         }
     }
 }
 
-/// Tras verter jugo o colocar médula: si con ello se completa un portal, se avisa de que está activo.
+/// Tras verter jugo o colocar médula o sacos: si con ello se completa un portal, se avisa de que está activo.
 fn check_pours(host: &mut dyn ServerHost) {
     let pours = std::mem::take(&mut *POURS.lock().unwrap_or_else(|e| e.into_inner()));
     if pours.is_empty() {
@@ -402,6 +414,7 @@ fn check_pours(host: &mut dyn ServerHost) {
         let text = match portals.complete_at(host, level, pos) {
             Some(Creature::Zombie) => "El estanque burbujea: el portal Zombie se ha activado. Métete en él.",
             Some(Creature::Skeleton) => "Los huesos crujen: el altar del Esqueleto se ha activado. Súbete a la médula.",
+            Some(Creature::Spider) => "Los huevos se agitan: el nido de la Araña se ha activado. Súbete a los sacos.",
             None => continue,
         };
         let _ = player.tell(host, Text::literal(text));
@@ -410,17 +423,39 @@ fn check_pours(host: &mut dyn ServerHost) {
 
 const PROGRESS_KEY: &str = "mobs_arena";
 
+/// Lo único que Horizon pasa al jugador nuevo cuando muere es este subcompuesto.
+const PERSISTED: &str = "PlayerPersisted";
+
+/// Lee un dato del mod: el que sobrevive a la muerte o, si no, el suelto de las versiones <= 0.2.0.
+fn read_kept(data: &Compound, key: &str) -> Option<Tag> {
+    match data.get(&PERSISTED.into()) {
+        Some(Tag::Compound(kept)) => kept.get(&key.into()).cloned(),
+        _ => None,
+    }
+    .or_else(|| data.get(&key.into()).cloned())
+}
+
+/// Guarda un dato del mod donde sobrevive a la muerte, sin tocar lo que guarden otros mods.
+fn write_kept(data: &mut Compound, key: &str, value: Tag) {
+    let mut kept = match data.get(&PERSISTED.into()) {
+        Some(Tag::Compound(kept)) => kept.clone(),
+        _ => Compound::new(),
+    };
+    kept.insert(key.into(), value);
+    data.insert(PERSISTED.into(), Tag::Compound(kept));
+    data.remove(&key.into());
+}
+
 fn load_progress(host: &dyn mod_api::Host, player: PlayerRef) -> progress::Progress {
     let data = player.persistent_data(host).unwrap_or_default();
-    match data.get(&PROGRESS_KEY.into()) {
+    match read_kept(&data, PROGRESS_KEY) {
         Some(Tag::String(text)) => progress::Progress::decode(&text.to_string_lossy()),
         _ => progress::Progress::default(),
     }
 }
-
 fn save_progress(host: &mut dyn ServerHost, player: PlayerRef, p: &progress::Progress) {
     let mut data = player.persistent_data(host).unwrap_or_default();
-    data.insert(PROGRESS_KEY.into(), Tag::String(p.encode().as_str().into()));
+    write_kept(&mut data, PROGRESS_KEY, Tag::String(p.encode().as_str().into()));
     let _ = player.set_persistent_data(host, data);
 }
 
@@ -443,13 +478,17 @@ fn enter_arena(host: &mut dyn ServerHost, uuid: u128, creature: Creature, day: u
         with_travel(|t| { t.origin.entry(uuid).or_insert((dim.to_string(), pos)); });
     }
     with_travel(|t| {
-        t.runs.insert(id.clone(), Run { creature, day, age: 0, spawned: false, done: false, boss: None, next_stomp: 0, windup_until: None, rain_until: None, won: None });
+        t.runs.insert(id.clone(), Run { creature, day, age: 0, spawned: false, done: false, boss: None, next_stomp: 0, windup_until: None, rain_until: None, aim: None, leap: None, stun_until: None, webs: Vec::new(), won: None });
         t.entering.push((uuid, id, 200));
     });
 }
 
-/// Jugadores que están dentro de un portal activo (para disparar solo al entrar).
-static ON_PORTAL: Mutex<Vec<u128>> = Mutex::new(Vec::new());
+/// Jugadores que están dentro de un portal activo (para disparar solo al entrar) y cuántos ticks
+/// seguidos llevan fuera de él.
+static ON_PORTAL: Mutex<Vec<(u128, u32)>> = Mutex::new(Vec::new());
+/// Ticks seguidos fuera del portal para que vuelva a funcionar: al salir de una arena se reaparece
+/// encima, y mientras carga el terreno parece que no hay portal.
+const PORTAL_REARM: u32 = 20;
 
 /// Abre la arena a quien se meta en un portal activo; no vuelve a disparar hasta que salga.
 fn check_portal_entries(host: &mut dyn ServerHost) {
@@ -463,24 +502,32 @@ fn check_portal_entries(host: &mut dyn ServerHost) {
         }
         let (Some(level), Some(pos)) = (player.level(host), EntityRef::from(player).position(host)) else { continue };
         let cell = [pos[0].floor() as i32, pos[1].floor() as i32, pos[2].floor() as i32];
-        // Dentro del jugo (sus pies) o encima de la médula (el bloque bajo los pies).
+        // Dentro del jugo (sus pies) o encima de la médula o los sacos (el bloque bajo los pies).
         let on = [cell, [cell[0], cell[1] - 1, cell[2]]].into_iter().find_map(|c| portals.complete_at(host, level, c));
-        // El marcador solo se borra cuando el jugador, ya fuera de la arena, está fuera del portal.
+        let loaded = level.block_state(host, cell).is_some();
+        // El marcador solo se borra cuando el jugador, ya fuera de la arena, lleva un rato fuera del portal.
         let mut marked = ON_PORTAL.lock().unwrap_or_else(|e| e.into_inner());
         match on {
-            Some(c) if !marked.contains(&uuid) => {
-                marked.push(uuid);
-                enter.push((uuid, c));
-            }
-            None => marked.retain(|u| *u != uuid),
-            _ => {}
+            Some(c) => match marked.iter_mut().find(|(u, _)| *u == uuid) {
+                Some((_, off)) => *off = 0,
+                None => {
+                    marked.push((uuid, 0));
+                    enter.push((uuid, c));
+                }
+            },
+            None if loaded => marked.retain_mut(|(u, off)| {
+                *off += u32::from(*u == uuid);
+                *off < PORTAL_REARM
+            }),
+            None => {}
         }
     }
     for (uuid, creature) in enter {
         let Some(p) = host.player(uuid) else { continue };
         let progress = load_progress(host, p);
         if !progress.is_unlocked(creature.id()) {
-            let _ = p.tell(host, Text::literal("El altar no responde: antes tienes que derrotar al Zombie colosal."));
+            let boss = creature.previous().map(Creature::to_boss).unwrap_or_default();
+            let _ = p.tell(host, Text::literal(format!("El portal no responde: antes tienes que derrotar {boss}.")));
             continue;
         }
         let day = progress.next_day(creature.id()).unwrap_or(config::DAYS);
@@ -653,6 +700,13 @@ fn with_arrows<R>(f: impl FnOnce(&mut HashMap<i32, f32>) -> R) -> R {
     f(ARROW_DAMAGE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new))
 }
 
+/// Quita de encima de un enemigo a quien lo monte: no forma parte de la oleada.
+fn drop_riders(host: &mut dyn ServerHost, e: EntityRef) {
+    for rider in e.passengers(host).unwrap_or_default() {
+        let _ = rider.discard(host);
+    }
+}
+
 /// Crea los enemigos de la oleada del día alrededor de sus puntos de aparición.
 fn spawn_wave(host: &mut dyn ServerHost, player: PlayerRef, arena_level: &str, creature: Creature, day: u8) {
     let Some(level) = player.level(host) else { return };
@@ -670,13 +724,21 @@ fn spawn_wave(host: &mut dyn ServerHost, player: PlayerRef, arena_level: &str, c
     for side in wave::plan(&spec, day) {
         for i in 0..side.total {
             index += 1;
-            // Pequeña dispersión determinista alrededor del punto.
-            let (dx, dz) = (f64::from(index % 5) - 2.0, f64::from((index / 5) % 5) - 2.0);
-            let pos = [side.point[0] + dx, y, side.point[1] + dz];
-            let Some(e) = level.spawn_mob(host, creature.entity(), pos, SpawnReason::Triggered) else { continue };
+            let [x, z] = wave::spot(side.point, index, creature == Creature::Spider);
+            let pos = [x, y, z];
+            let special = i < side.special;
+            let poisonous = special && spec.special == config::Special::Poisonous;
+            let kind = if poisonous { creature.entities()[1] } else { creature.entity() };
+            let Some(e) = level.spawn_mob(host, kind, pos, SpawnReason::Triggered) else { continue };
             let living = LivingRef::new(e);
+            let health = if poisonous { stats.health * config::CAVE_SPIDER_HEALTH } else { stats.health };
+            if creature == Creature::Spider {
+                // Ni jinetes ni los efectos al azar con los que nacen algunas en difícil.
+                drop_riders(host, e);
+                let _ = living.remove_all_effects(host);
+            }
             for (attr, value) in [
-                ("minecraft:max_health", f64::from(stats.health)),
+                ("minecraft:max_health", f64::from(health)),
                 ("minecraft:attack_damage", f64::from(stats.damage)),
                 ("minecraft:scale", f64::from(stats.scale)),
                 ("minecraft:follow_range", 64.0),
@@ -685,7 +747,7 @@ fn spawn_wave(host: &mut dyn ServerHost, player: PlayerRef, arena_level: &str, c
             ] {
                 let _ = living.set_attribute_base(host, attr, value);
             }
-            let _ = living.set_health(host, stats.health);
+            let _ = living.set_health(host, health);
             for slot in mod_api::EquipmentSlot::ALL {
                 let _ = living.set_equipment(host, slot, None);
             }
@@ -697,8 +759,16 @@ fn spawn_wave(host: &mut dyn ServerHost, player: PlayerRef, arena_level: &str, c
                 (Creature::Zombie, 4) => Some(equipment::roll(seed)),
                 (Creature::Zombie, _) => None,
                 (Creature::Skeleton, 4) => Some(equipment::roll_skeleton(seed, archer)),
+                (Creature::Spider, _) => None,
                 (Creature::Skeleton, _) => Some(equipment::Loadout { weapon: Some(equipment::skeleton_weapon(archer)), ..Default::default() }),
             };
+            if creature == Creature::Spider && day == 4 {
+                for name in equipment::roll_spider_effects(seed) {
+                    if let Some(key) = host.effect_key(name) {
+                        let _ = living.add_effect(host, &ActiveEffect::new(key, -1, 0, false, true, true));
+                    }
+                }
+            }
             if let Some(loadout) = loadout {
                 if let Some(weapon) = loadout.weapon.as_ref() {
                     if archer {
@@ -735,7 +805,11 @@ fn spawn_wave(host: &mut dyn ServerHost, player: PlayerRef, arena_level: &str, c
                 let _ = e.set_custom_name(host, Some(title));
                 remove_boss_bar(host, arena_level);
                 if let Ok(Some(bar)) = host.create_boss_bar(&boss_bar_id(arena_level), Text::literal(creature.boss_name())) {
-                    let color = if creature == Creature::Skeleton { mod_api::BossBarColor::White } else { mod_api::BossBarColor::Red };
+                    let color = match creature {
+                        Creature::Zombie => mod_api::BossBarColor::Red,
+                        Creature::Skeleton => mod_api::BossBarColor::White,
+                        Creature::Spider => mod_api::BossBarColor::Purple,
+                    };
                     let _ = bar.set_color(host, color);
                     let _ = bar.set_overlay(host, mod_api::BossBarOverlay::Progress);
                     let _ = bar.set_max(host, stats.health.ceil() as i32);
@@ -744,14 +818,14 @@ fn spawn_wave(host: &mut dyn ServerHost, player: PlayerRef, arena_level: &str, c
                 }
             }
             let mob = MobRef::new(e);
-            if i < side.babies {
+            if special && spec.special == config::Special::Babies {
                 let _ = mob.set_baby(host, true);
             }
             let _ = mob.set_persistence_required(host);
             let _ = mob.set_target(host, Some(target));
             let _ = e.add_tag(host, ENEMY_TAG);
             if !boss_day {
-                let _ = e.set_custom_name(host, Some(bar_text(stats.health, stats.health)));
+                let _ = e.set_custom_name(host, Some(bar_text(health, health)));
             }
             let _ = e.set_custom_name_visible(host, true);
         }
@@ -759,8 +833,9 @@ fn spawn_wave(host: &mut dyn ServerHost, player: PlayerRef, arena_level: &str, c
     let _ = player.tell(host, Text::literal(format!("Día {day}: ¡{} enemigos!", spec.enemy_count(day))));
 }
 
-/// Enemigos vivos del desafío en el nivel; de paso refresca sus barras de vida.
-fn refresh_enemies(host: &mut dyn ServerHost, level: mod_api::LevelRef, boss_id: Option<String>) -> usize {
+/// Enemigos vivos del desafío en el nivel; de paso refresca sus barras de vida. Con `chase`, quien
+/// haya perdido el objetivo vuelve a ir a por él: las arañas se calman solas donde hay luz.
+fn refresh_enemies(host: &mut dyn ServerHost, level: mod_api::LevelRef, boss_id: Option<String>, chase: Option<LivingRef>) -> usize {
     let Some(all) = level.all_entities(host) else { return 0 };
     let mut alive = 0;
     for e in all {
@@ -771,6 +846,12 @@ fn refresh_enemies(host: &mut dyn ServerHost, level: mod_api::LevelRef, boss_id:
         let (Some(hp), Some(max)) = (living.health(host), living.max_health(host)) else { continue };
         if hp > 0.0 && living.alive(host).unwrap_or(false) {
             alive += 1;
+            if let Some(prey) = chase {
+                let mob = MobRef::new(e);
+                if mob.target(host).is_none() {
+                    let _ = mob.set_target(host, Some(prey));
+                }
+            }
             if boss_id.is_some() {
                 if let Some(bar) = host.boss_bar(boss_id.as_deref().unwrap_or_default()) {
                     let _ = bar.set_value(host, hp.ceil() as i32);
@@ -794,6 +875,7 @@ fn run_waves(host: &mut dyn ServerHost) {
                 (r.creature, r.day, r.age, r.spawned, r.done)
             })
         }) else { continue };
+        clear_webs(host, &dim, level, age, done);
         if !spawned && age >= WAVE_DELAY {
             with_travel(|t| t.runs.get_mut(&dim).map(|r| r.spawned = true));
             spawn_wave(host, player, &dim, creature, day);
@@ -802,10 +884,14 @@ fn run_waves(host: &mut dyn ServerHost) {
                 match creature {
                     Creature::Zombie => boss_stomp(host, &dim, level, age),
                     Creature::Skeleton => bone_rain(host, &dim, level, age),
+                    Creature::Spider => spider_leap(host, &dim, level, age),
                 }
             }
             if age % 5 == 0 {
-                let alive = refresh_enemies(host, level, (day == config::DAYS).then(|| boss_bar_id(&dim)));
+                // En pleno salto o aturdida, la Araña colosal no persigue a nadie.
+                let busy = with_travel(|t| t.runs.get(&dim).is_some_and(|r| r.leap.is_some() || r.stun_until.is_some()));
+                let chase = (creature == Creature::Spider && !busy).then(|| LivingRef::new(EntityRef::from(player)));
+                let alive = refresh_enemies(host, level, (day == config::DAYS).then(|| boss_bar_id(&dim)), chase);
                 if alive == 0 {
                     finish_day(host, player, &dim, creature, day);
                 }
@@ -864,6 +950,144 @@ fn boss_stomp(host: &mut dyn ServerHost, dim: &str, level: mod_api::LevelRef, ag
                 r.windup_until = None;
                 r.next_stomp = age + wait;
             }));
+        }
+        _ => {}
+    }
+}
+
+/// Coloca las telarañas de un salto en las celdas libres a ras de suelo y las apunta para quitarlas.
+fn place_webs(host: &mut dyn ServerHost, dim: &str, level: mod_api::LevelRef, cells: Vec<[i32; 2]>, until: u32) {
+    let (Some(air), Some(web)) = (host.block_key("minecraft:air"), host.block_key("minecraft:cobweb")) else { return };
+    let Some(web) = host.block_states().states_of(web).map(|r| r.first()) else { return };
+    let mut placed = Vec::new();
+    for [x, z] in cells {
+        let pos = [x, arena::FLOOR_Y + 1, z];
+        if level.block_state(host, pos).is_some_and(|s| s.block() == air)
+            && matches!(level.set_block(host, pos, web, WEB_FLAGS), Ok(true))
+        {
+            placed.push((pos, until));
+        }
+    }
+    with_travel(|t| t.runs.get_mut(dim).map(|r| r.webs.extend(placed)));
+}
+
+/// Deshace las telarañas de los saltos que ya han cumplido su tiempo, o todas con `all`.
+fn clear_webs(host: &mut dyn ServerHost, dim: &str, level: mod_api::LevelRef, age: u32, all: bool) {
+    let old: Vec<[i32; 3]> = with_travel(|t| {
+        t.runs.get_mut(dim).map_or_else(Vec::new, |r| r.webs.extract_if(.., |(_, until)| all || age >= *until).map(|(p, _)| p).collect())
+    });
+    if old.is_empty() {
+        return;
+    }
+    let (Some(air), Some(web)) = (host.block_key("minecraft:air"), host.block_key("minecraft:cobweb")) else { return };
+    let Some(air) = host.block_states().states_of(air).map(|r| r.first()) else { return };
+    for pos in old {
+        if level.block_state(host, pos).is_some_and(|s| s.block() == web) {
+            let _ = level.set_block(host, pos, air, WEB_FLAGS);
+        }
+    }
+}
+
+const WEB_FLAGS: mod_api::BlockUpdateFlags = mod_api::BlockUpdateFlags::CLIENTS;
+
+/// Salto de la tejedora: cada 12-16 s marca el suelo donde está el jugador y 1,5 s después salta
+/// ahí. Al caer daña a quien siga en el círculo, lo llena de telarañas y queda aturdida 1,5 s.
+fn spider_leap(host: &mut dyn ServerHost, dim: &str, level: mod_api::LevelRef, age: u32) {
+    let Some((boss, next, windup, aim, leap, stun)) = with_travel(|t| {
+        t.runs.get(dim).and_then(|r| r.boss.map(|b| (b, r.next_stomp, r.windup_until, r.aim, r.leap, r.stun_until)))
+    }) else { return };
+    let Some(pos) = boss.position(host) else { return };
+    let update = |f: &dyn Fn(&mut Run)| with_travel(|t| t.runs.get_mut(dim).map(f));
+    let wait = |salt: u64| 240 + (u64::from(age).wrapping_mul(salt) % 81) as u32;
+    if next == 0 {
+        update(&|r| r.next_stomp = age + wait(2_654_435_761));
+        return;
+    }
+    if let Some(until) = stun {
+        if age >= until {
+            let _ = MobRef::new(boss).set_no_ai(host, false);
+            update(&|r| {
+                r.stun_until = None;
+                r.next_stomp = age + wait(40_503);
+            });
+        }
+        return;
+    }
+    let players: Vec<EntityRef> = host
+        .players()
+        .server_players()
+        .into_iter()
+        .filter(|p| p.dimension(host).map(|d| d.to_string()).as_deref() == Some(dim))
+        .map(EntityRef::from)
+        .collect();
+    if let Some(leap) = leap {
+        let _ = boss.set_fall_distance(host, 0.0);
+        let t = age.saturating_sub(leap.start);
+        if t < salto::FLIGHT {
+            let _ = boss.set_velocity(host, leap.velocity(pos, t));
+            return;
+        }
+        // Impacto: donde haya caído de verdad, por si algo la frenó.
+        let _ = boss.set_velocity(host, [0.0; 3]);
+        let center = [pos[0], f64::from(arena::FLOOR_Y + 1), pos[2]];
+        let _ = level.play_sound(host, "minecraft:entity.generic.explode", center, mod_api::SoundSource::Hostile, 2.5, 0.6);
+        let _ = level.play_sound(host, "minecraft:block.cobweb.place", center, mod_api::SoundSource::Hostile, 3.0, 0.6);
+        let mut cells = salto::web_cells(center, age);
+        for p in players {
+            let Some(pp) = p.position(host).filter(|pp| salto::hits(center, *pp)) else { continue };
+            let _ = p.hurt(host, "minecraft:mob_attack", salto::DAMAGE, Some(boss), Some(boss));
+            cells.push([pp[0].floor() as i32, pp[2].floor() as i32]);
+        }
+        place_webs(host, dim, level, cells, age + salto::WEB_TICKS);
+        let _ = MobRef::new(boss).set_no_ai(host, true);
+        update(&|r| {
+            r.leap = None;
+            r.stun_until = Some(age + salto::STUN);
+        });
+        return;
+    }
+    match (windup, aim) {
+        (Some(at), Some(aim)) if age >= at => {
+            let _ = level.play_sound(host, "minecraft:entity.ravager.roar", pos, mod_api::SoundSource::Hostile, 3.0, 1.5);
+            let _ = MobRef::new(boss).set_target(host, None);
+            let leap = salto::Leap { from: pos, to: aim, start: age };
+            let _ = boss.set_velocity(host, leap.velocity(pos, 0));
+            update(&|r| {
+                r.windup_until = None;
+                r.aim = None;
+                r.leap = Some(leap);
+            });
+        }
+        (Some(_), Some(aim)) => {
+            if let (Some(silk), 0) = (SILK_PARTICLE.get(), age % 2) {
+                let silk = mod_api::ParticleOptions::simple(*silk);
+                for at in salto::ring(aim) {
+                    let _ = level.send_particles(host, &silk, None, at, [0.05, 0.05, 0.05], 0.0, 1);
+                }
+            }
+        }
+        _ if age >= next => {
+            let near = |p: [f64; 3]| (p[0] - pos[0]).powi(2) + (p[2] - pos[2]).powi(2);
+            let Some(prey) = players.iter().filter_map(|p| p.position(host)).min_by(|a, b| near(*a).total_cmp(&near(*b))) else { return };
+            let _ = level.play_sound(host, "minecraft:entity.spider.ambient", pos, mod_api::SoundSource::Hostile, 3.0, 0.4);
+            let living = LivingRef::new(boss);
+            for (effect, level) in [("minecraft:glowing", 0), ("minecraft:slowness", 5)] {
+                if let Some(key) = host.effect_key(effect) {
+                    let _ = living.add_effect(host, &ActiveEffect::new(key, salto::WINDUP as i32, level, false, true, false));
+                }
+            }
+            let mut warn = Text::literal("¡La Araña colosal va a saltar! ¡Sal del círculo!");
+            warn.style.color = Some("red".into());
+            for p in host.players().server_players() {
+                if p.dimension(host).map(|d| d.to_string()).as_deref() == Some(dim) {
+                    let _ = p.action_bar(host, warn.clone());
+                }
+            }
+            let aim = salto::landing(pos, prey, f64::from(arena::FLOOR_Y + 1));
+            update(&|r| {
+                r.aim = Some(aim);
+                r.windup_until = Some(age + salto::WINDUP);
+            });
         }
         _ => {}
     }
@@ -949,9 +1173,21 @@ fn bone_rain(host: &mut dyn ServerHost, dim: &str, level: mod_api::LevelRef, age
     }
 }
 
+/// Acerca al jugador las esferas de experiencia que quedan sueltas: la arena se borra al salir.
+fn gather_experience(host: &mut dyn ServerHost, player: PlayerRef, dim: &str) {
+    let Some(pos) = EntityRef::from(player).position(host) else { return };
+    let r = 128.0;
+    for orb in host.experience_orbs(dim, [-r, f64::from(arena::MIN_Y), -r], [r, f64::from(arena::CEILING_Y), r]) {
+        if let Some(e) = host.entity(orb.id) {
+            let _ = e.teleport_to(host, pos, None);
+        }
+    }
+}
+
 /// Día superado: guarda el progreso, da las recompensas y avisa al cliente de la victoria.
 fn finish_day(host: &mut dyn ServerHost, player: PlayerRef, dim: &str, creature: Creature, day: u8) {
     remove_boss_bar(host, dim);
+    gather_experience(host, player, dim);
     let mut p = load_progress(host, player);
     let first = p.creature(creature.id()).days_completed < day;
     let completed = p.complete_day(creature.id(), day);
@@ -992,10 +1228,10 @@ fn give_trophy(host: &mut dyn ServerHost, player: PlayerRef, creature: Creature)
     if let Some(stack) = make_stack(host, &piece) {
         let _ = player.give_stack(host, stack);
     }
-    let name = creature.name();
+    let (name, title) = (creature.name(), creature.completed());
     let text = match progress::Progress::next_creature(creature.id()).and_then(Creature::from_id) {
-        Some(next) => format!("¡{name} completado! Recibes el Trofeo {name} y se desbloquea: {}.", next.name()),
-        None => format!("¡{name} completado! Recibes el Trofeo {name}. Pronto llegarán más criaturas."),
+        Some(next) => format!("¡{title}! Recibes el Trofeo {name} y se desbloquea: {}.", next.name()),
+        None => format!("¡{title}! Recibes el Trofeo {name}. Pronto llegarán más criaturas."),
     };
     let _ = player.tell(host, Text::literal(text));
 }
@@ -1020,7 +1256,11 @@ fn leave_arena(host: &mut dyn ServerHost, player: mod_api::PlayerRef, arena_leve
         }
     }
     remove_boss_bar(host, &arena_level);
-    ON_PORTAL.lock().unwrap_or_else(|e| e.into_inner()).push(uuid);
+    {
+        let mut marked = ON_PORTAL.lock().unwrap_or_else(|e| e.into_inner());
+        marked.retain(|(u, _)| *u != uuid);
+        marked.push((uuid, 0));
+    }
     EntityRef::from(player).teleport_to_level(host, &target, back, None);
     with_travel(|t| {
         t.runs.remove(&arena_level);
@@ -1051,7 +1291,7 @@ fn check_arena_players(host: &mut dyn ServerHost) {
 
 /// ¿Es el tipo de entidad de los enemigos de alguna criatura?
 fn is_enemy_kind(kind: &str) -> bool {
-    Creature::ALL.iter().any(|c| c.entity() == kind)
+    Creature::ALL.iter().any(|c| c.entities().contains(&kind))
 }
 
 /// Arena de un jugador a la que pertenece una posición de nivel, si lo es.
@@ -1064,6 +1304,7 @@ fn arena_dimension(creature: Creature) -> &'static str {
     match creature {
         Creature::Zombie => "mobs_arena:arena",
         Creature::Skeleton => "mobs_arena:arena_esqueleto",
+        Creature::Spider => "mobs_arena:arena_arana",
     }
 }
 const ARENA_GENERATOR: &str = "mobs_arena:arena";
@@ -1089,6 +1330,7 @@ impl Hooks for Mod {
             r.block_part(trophy_block, Trophy);
         }
         let _ = BONE_PARTICLE.set(r.particle_key("mobs_arena:hueso"));
+        let _ = SILK_PARTICLE.set(r.particle_key("mobs_arena:seda"));
         let book_key = r.item_key(BOOK_ITEM);
         r.item_part(book_key, Book);
         {
@@ -1165,6 +1407,22 @@ impl Hooks for Mod {
                 ..Default::default()
             },
         );
+        // Dimensión de la Araña: penumbra violeta. Por debajo de 0,5 de luz las arañas atacan solas.
+        r.register_dimension(
+            "arena_arana",
+            DimensionSettings {
+                min_y: arena::MIN_Y,
+                height: arena::HEIGHT,
+                logical_height: arena::HEIGHT,
+                generator: ARENA_GENERATOR.into(),
+                has_fixed_time: true,
+                day_cycle: "none".into(),
+                ambient_light: 0.42,
+                sky_color: Some("#120b1a".into()),
+                fog_color: Some("#1d1528".into()),
+                ..Default::default()
+            },
+        );
     }
 
     // N configurable: `config/mobs_arena-common.toml`, que se relee al guardarlo.
@@ -1188,6 +1446,7 @@ impl Hooks for Mod {
         // Comandos de pruebas (solo operadores).
         event.commands.push(mod_api::Command::op("mobsarena day <day:integer>", 2));
         event.commands.push(mod_api::Command::op("mobsarena esqueleto <day:integer>", 2));
+        event.commands.push(mod_api::Command::op("mobsarena arana <day:integer>", 2));
         event.commands.push(mod_api::Command::op("mobsarena reset", 2));
     }
 
@@ -1196,14 +1455,20 @@ impl Hooks for Mod {
         let player = *player;
         let lit: Vec<&str> = event.command.literals.iter().map(String::as_str).collect();
         match lit.as_slice() {
-            [_, which] if *which == "day" || *which == "esqueleto" => {
-                let creature = if *which == "esqueleto" { Creature::Skeleton } else { Creature::Zombie };
+            [_, which @ ("day" | "esqueleto" | "arana")] => {
+                let creature = match *which {
+                    "arana" => Creature::Spider,
+                    "esqueleto" => Creature::Skeleton,
+                    _ => Creature::Zombie,
+                };
                 let Some(mod_api::CommandArgumentValue::Integer(day)) = event.command.argument("day") else { return Flow::Cancel };
                 let day = (*day).clamp(1, i32::from(config::DAYS)) as u8;
                 let mut p = load_progress(host, player);
-                // Para probar el Esqueleto se da por vencido al Zombie.
-                if creature == Creature::Skeleton && !p.is_unlocked(creature.id()) {
-                    p.set_completed(Creature::Zombie.id());
+                // Para probar una criatura se dan por vencidas las anteriores.
+                if !p.is_unlocked(creature.id()) {
+                    for before in Creature::ALL.into_iter().take_while(|c| *c != creature) {
+                        p.set_completed(before.id());
+                    }
                 }
                 p.set_days_completed(creature.id(), day - 1);
                 save_progress(host, player, &p);
@@ -1358,8 +1623,7 @@ impl Hooks for Mod {
         }
         let act = with_screen(|s| {
             let layout = book::layout(s.size);
-            let view = book::View { progress: &s.progress, known: s.known, in_arena: s.in_arena, tab: s.tab, day: s.day };
-            let act = book::click(&layout, s.tab, s.day, event.screen.mouse, book::playable(&view), s.in_arena);
+            let act = book::click(&layout, s.tab, event.screen.mouse, s.in_arena);
             match act {
                 book::Click::Tab(t) => s.tab = t,
                 book::Click::Day(d) => s.day = d,
@@ -1372,13 +1636,6 @@ impl Hooks for Mod {
             with_screen(|s| {
                 s.close = true;
                 s.in_arena = false;
-            });
-        }
-        if let (book::Click::Play(day), book::Tab::Creature(c)) = (act, with_screen(|s| s.tab)) {
-            send_request(host, 1, c, i32::from(day));
-            with_screen(|s| {
-                s.close = true;
-                s.in_arena = true;
             });
         }
         Flow::Cancel
@@ -1438,12 +1695,21 @@ impl Hooks for Mod {
         Flow::Continue
     }
 
-    // En las arenas los enemigos no sueltan nada (el trofeo del jefe se entrega aparte).
-    fn living_drops(&self, host: &mut dyn ServerHost, event: &mut mod_api::LivingDropsEvent<'_>) -> Flow {
-        if entity_in_arena(host, event.entity) { Flow::Cancel } else { Flow::Continue }
+    // Los enemigos de una arena no se hieren entre ellos: sus proyectiles atraviesan a los compañeros
+    // (y así tampoco se enfadan unos con otros).
+    fn hears_projectile_impacts(&self, _: &dyn mod_api::Host, event: &mut mod_api::HearsProjectileImpactsEvent) {
+        event.hears = true;
     }
 
-    fn living_experience_drop(&self, host: &mut dyn ServerHost, event: &mut mod_api::LivingExperienceDropEvent<'_>) -> Flow {
+    fn projectile_impact(&self, host: &mut dyn ServerHost, event: &mut mod_api::ProjectileImpactEvent<'_>) -> Flow {
+        let Some(hit) = event.entity.filter(|_| is_arena_level(event.dimension)) else { return Flow::Continue };
+        let enemy = |id: u32| host.entity(id).and_then(|e| e.tags(host)).is_some_and(|t| t.iter().any(|t| t == ENEMY_TAG));
+        if enemy(event.owner) && enemy(hit) { Flow::Cancel } else { Flow::Continue }
+    }
+
+    // En las arenas los enemigos no sueltan objetos (el trofeo del jefe se entrega aparte), pero sí
+    // la misma experiencia que en el mundo normal.
+    fn living_drops(&self, host: &mut dyn ServerHost, event: &mut mod_api::LivingDropsEvent<'_>) -> Flow {
         if entity_in_arena(host, event.entity) { Flow::Cancel } else { Flow::Continue }
     }
 
@@ -1464,8 +1730,8 @@ impl Hooks for Mod {
         if in_arena {
             return Flow::Cancel;
         }
-        // Médula colocada: comprobar en el siguiente tick si completa un altar.
-        if host.block_key(MARROW_BLOCK) == Some(event.state.block()) {
+        // Médula o saco colocado: comprobar en el siguiente tick si completa un portal.
+        if [MARROW_BLOCK, SACK_BLOCK].iter().any(|b| host.block_key(b) == Some(event.state.block())) {
             if let Some(uuid) = event.placer.and_then(|e| e.uuid(host)) {
                 POURS.lock().unwrap_or_else(|e| e.into_inner()).push((uuid, [event.pos.x, event.pos.y, event.pos.z]));
             }
@@ -1515,9 +1781,14 @@ impl Hooks for Mod {
         if let Some(player) = host.player(event.player) {
             let _ = player.award_recipes(host, &RECIPES);
             let mut data = player.persistent_data(host).unwrap_or_default();
-            if !data.contains_key(&BOOK_KEY.into()) {
-                data.insert(BOOK_KEY.into(), Tag::Byte(1));
-                let _ = player.set_persistent_data(host, data);
+            // Pasa a su sitio lo que guardaron las versiones que perdían el progreso al morir.
+            if let Some(old) = data.get(&PROGRESS_KEY.into()).cloned() {
+                write_kept(&mut data, PROGRESS_KEY, old);
+            }
+            let has_book = read_kept(&data, BOOK_KEY).is_some();
+            write_kept(&mut data, BOOK_KEY, Tag::Byte(1));
+            let _ = player.set_persistent_data(host, data);
+            if !has_book {
                 let piece = equipment::Piece { item: BOOK_ITEM.to_owned(), enchants: Vec::new() };
                 if let Some(stack) = make_stack(host, &piece) {
                     let _ = player.give_stack(host, stack);
@@ -1569,5 +1840,25 @@ mod tests {
         assert_eq!(facing_toward_placer(180.0), "south");
         assert_eq!(facing_toward_placer(-90.0), "west");
         assert_eq!(facing_toward_placer(350.0), "north");
+    }
+}
+
+#[cfg(test)]
+mod kept_tests {
+    use super::*;
+
+    /// El progreso de una versión anterior se lee, se muda a lo que sobrevive a la muerte y no pisa a otros mods.
+    #[test]
+    fn progress_moves_to_what_survives_death() {
+        let mut data = Compound::new();
+        data.insert(PROGRESS_KEY.into(), Tag::Byte(7));
+        let mut other = Compound::new();
+        other.insert("otro_mod".into(), Tag::Byte(3));
+        data.insert(PERSISTED.into(), Tag::Compound(other));
+        assert_eq!(read_kept(&data, PROGRESS_KEY), Some(Tag::Byte(7)));
+        write_kept(&mut data, PROGRESS_KEY, Tag::Byte(8));
+        assert!(data.get(&PROGRESS_KEY.into()).is_none());
+        assert_eq!(read_kept(&data, PROGRESS_KEY), Some(Tag::Byte(8)));
+        assert_eq!(read_kept(&data, "otro_mod"), Some(Tag::Byte(3)));
     }
 }

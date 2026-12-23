@@ -1,6 +1,6 @@
-//! Plan de una oleada: cuántos enemigos, cuántos bebés y por qué lados aparecen (sección 3 y 6.2).
+//! Plan de una oleada: cuántos enemigos, cuántos especiales y por qué lados aparecen (sección 3 y 6.2).
 
-use crate::config::{self, CreatureSpec};
+use crate::config::{self, CreatureSpec, Special};
 
 /// Puntos de aparición del día, uno por lado (`x`, `z`), alejados del centro y de los muros.
 pub fn spawn_points(day: u8) -> Vec<[f64; 2]> {
@@ -20,27 +20,38 @@ pub fn spawn_points(day: u8) -> Vec<[f64; 2]> {
     }
 }
 
-/// Aparición de un lado: punto, enemigos totales y cuántos de ellos son bebés.
+/// Aparición de un lado: punto, enemigos totales y cuántos de ellos son especiales (bebés o venenosos).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SidePlan {
     pub point: [f64; 2],
     pub total: u32,
-    pub babies: u32,
+    pub special: u32,
 }
 
-/// Reparte la oleada del día entre sus lados; los bebés forman parte del total.
+/// Reparte la oleada del día entre sus lados; los especiales forman parte del total.
 pub fn plan(spec: &CreatureSpec, day: u8) -> Vec<SidePlan> {
     let total = spec.enemy_count(day);
-    let babies = if spec.babies { config::baby_count(total, day) } else { 0 };
+    let special = if spec.special == Special::None { 0 } else { config::special_count(total, day) };
     let points = spawn_points(day);
     let sides = if day >= config::DAYS { 1 } else { config::spawn_sides(day) };
     let totals = config::split_among_sides(total, sides);
-    let baby_split = config::split_among_sides(babies, sides);
+    let special_split = config::split_among_sides(special, sides);
     points
         .into_iter()
-        .zip(totals.into_iter().zip(baby_split))
-        .map(|(point, (total, babies))| SidePlan { point, total, babies: babies.min(total) })
+        .zip(totals.into_iter().zip(special_split))
+        .map(|(point, (total, special))| SidePlan { point, total, special: special.min(total) })
         .collect()
+}
+
+/// Bloques que el grupo de arañas se acerca al centro: su cuadrícula es más ancha y, sin esto, la
+/// última fila aparecería dentro del muro y se asfixiaría.
+const SPIDER_INSET: f64 = 1.0;
+
+/// Sitio (`x`, `z`) del enemigo número `index` del frente `point`: una cuadrícula de 5x5 alrededor.
+pub fn spot(point: [f64; 2], index: u32, spider: bool) -> [f64; 2] {
+    let (gap, inset) = if spider { (1.4, SPIDER_INSET) } else { (1.0, 0.0) };
+    let k = 1.0 - inset / point[0].hypot(point[1]).max(1.0);
+    [point[0] * k + (f64::from(index % 5) - 2.0) * gap, point[1] * k + (f64::from((index / 5) % 5) - 2.0) * gap]
 }
 
 /// Barra de vida de `width` casillas: (llenas, vacías).
@@ -57,13 +68,16 @@ mod tests {
 
     #[test]
     fn plans_keep_the_totals() {
-        for day in 1..=5u8 {
-            let plan = plan(&config::ZOMBIE, day);
-            let total: u32 = plan.iter().map(|s| s.total).sum();
-            let babies: u32 = plan.iter().map(|s| s.babies).sum();
-            assert_eq!(total, config::ZOMBIE.enemy_count(day));
-            assert_eq!(babies, config::baby_count(total, day));
-            assert_eq!(plan.len(), config::spawn_sides(day) as usize);
+        for spec in [config::ZOMBIE, config::SKELETON, config::SPIDER] {
+            for day in 1..=5u8 {
+                let plan = plan(&spec, day);
+                let total: u32 = plan.iter().map(|s| s.total).sum();
+                let special: u32 = plan.iter().map(|s| s.special).sum();
+                assert_eq!(total, spec.enemy_count(day));
+                let expected = if spec.special == Special::None { 0 } else { config::special_count(total, day) };
+                assert_eq!(special, expected);
+                assert_eq!(plan.len(), config::spawn_sides(day) as usize);
+            }
         }
     }
 

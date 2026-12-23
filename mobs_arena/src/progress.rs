@@ -132,6 +132,15 @@ mod tests {
     }
 
     #[test]
+    fn spider_waits_for_the_skeleton_boss() {
+        // Una partida guardada antes de existir la Araña, con el Esqueleto ya vencido.
+        assert!(Progress::decode("skeleton:5:1;zombie:5:1").can_play("spider", 1));
+        assert!(!Progress::decode("skeleton:4:0;zombie:5:1").is_unlocked("spider"));
+        assert_eq!(Progress::next_creature("skeleton"), Some("spider"));
+        assert_eq!(Progress::next_creature("spider"), None);
+    }
+
+    #[test]
     fn debug_jump_lets_you_play_that_day() {
         let mut p = Progress::default();
         p.set_days_completed("zombie", 3);

@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_block": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:basalt"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_block"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "compact_blocks:compact_basalt",
+      "compact_blocks:compact_basalt_unpack",
+      "compact_blocks:double_compact_basalt",
+      "compact_blocks:double_compact_basalt_unpack",
+      "compact_blocks:triple_compact_basalt",
+      "compact_blocks:triple_compact_basalt_unpack"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:end_stone",
+  "properties": {
+    "hardness": 4.5,
+    "explosion_resistance": 13.5,
+    "sounds": "minecraft:end_stone"
+  }
+}

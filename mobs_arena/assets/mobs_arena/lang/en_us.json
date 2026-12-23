@@ -12,5 +12,10 @@
   "block.mobs_arena.medula_osea": "Bone Marrow",
   "item.mobs_arena.medula_osea": "Bone Marrow",
   "block.mobs_arena.trofeo_esqueleto": "Skeleton Trophy",
-  "item.mobs_arena.trofeo_esqueleto": "Skeleton Trophy"
+  "item.mobs_arena.trofeo_esqueleto": "Skeleton Trophy",
+  "item.mobs_arena.ovillo_de_seda": "Silk Ball",
+  "block.mobs_arena.saco_de_huevos": "Egg Sac",
+  "item.mobs_arena.saco_de_huevos": "Egg Sac",
+  "block.mobs_arena.trofeo_arana": "Spider Trophy",
+  "item.mobs_arena.trofeo_arana": "Spider Trophy"
 }

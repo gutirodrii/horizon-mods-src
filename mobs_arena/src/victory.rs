@@ -73,13 +73,15 @@ pub fn click(l: &Layout, mouse: [f32; 2]) -> Choice {
 pub fn congrats(won: Won) -> (String, String) {
     if won.day == DAYS {
         let sub = if won.xp > 0 { format!("Enhorabuena: +{} XP", won.xp) } else { "Enhorabuena".to_owned() };
-        (format!("¡{} DERROTADO!", won.creature.boss_name().to_uppercase()), sub)
+        let beaten = if won.creature.feminine() { "DERROTADA" } else { "DERROTADO" };
+        (format!("¡{} {beaten}!", won.creature.boss_name().to_uppercase()), sub)
     } else {
         let foes = match won.creature {
-            Creature::Zombie => "zombis",
-            Creature::Skeleton => "esqueletos",
+            Creature::Zombie => "todos los zombis",
+            Creature::Skeleton => "todos los esqueletos",
+            Creature::Spider => "todas las arañas",
         };
-        (format!("¡DÍA {} SUPERADO!", won.day), format!("Enhorabuena, has acabado con todos los {foes}"))
+        (format!("¡DÍA {} SUPERADO!", won.day), format!("Enhorabuena, has acabado con {foes}"))
     }
 }
 
@@ -200,15 +202,15 @@ pub fn render(draw: &mut dyn mod_api::DrawContext, size: [f32; 2], mouse: [f32; 
             clipped(draw, book::day_text(won.creature, day), rx, y + 1.0, rw, limit, INK_DIM);
         }
         None => {
-            book::put(draw, &format!("{} completado", won.creature.name()), rx, ry, TITLE);
+            book::put(draw, &won.creature.completed(), rx, ry, TITLE);
             let s = 40.0_f32.min(rw * 0.4);
             book::icon(draw, "icono_trofeo", [rx + (rw - s) / 2.0, ry + 11.0], s);
             let name = won.creature.name();
             let next = crate::progress::Progress::next_creature(won.creature.id()).and_then(Creature::from_id);
             let text = match (won.first, next) {
-                (true, Some(n)) => format!("El Trofeo {name} ya está en tu inventario: colócalo donde quieras. Se desbloquea el {}: búscalo en el Libro de las Arenas.", n.name()),
+                (true, Some(n)) => format!("El Trofeo {name} ya está en tu inventario: colócalo donde quieras. Nueva criatura: {}. Búscala en el Libro de las Arenas.", n.name()),
                 (true, None) => format!("El Trofeo {name} ya está en tu inventario: colócalo donde quieras. Pronto llegarán más criaturas."),
-                (false, _) => format!("Has vuelto a vencer al {}. Puedes repetir cualquier día desde el Libro de las Arenas.", won.creature.boss_name()),
+                (false, _) => format!("Has vuelto a vencer {}. Puedes repetir cualquier día desde el Libro de las Arenas.", won.creature.to_boss()),
             };
             clipped(draw, &text, rx, ry + 15.0 + s, rw, limit, INK);
         }

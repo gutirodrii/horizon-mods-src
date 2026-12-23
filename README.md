@@ -1,6 +1,6 @@
 # Mods for Horizon
 
-Native mods for [Horizon](https://github.com/horizon-rust/horizon), written in Rust. Each folder is one mod.
+Native mods for [Horizon](https://github.com/horizon-rust/horizon), written in Rust, and content mods, made of data only. Each folder is one mod.
 
 | Mod | What it does |
 | --- | --- |
@@ -9,6 +9,7 @@ Native mods for [Horizon](https://github.com/horizon-rust/horizon), written in R
 | [Building Wand](building_wand) | A wand that builds lines, walls, floors and cubes from two points, using blocks you carry. |
 | [Chest Finder](chest_finder) | Search for an item in nearby chests, barrels and shulker boxes without opening them. |
 | [Coffin](coffin) | When you die, your items wait in a coffin at the place of your death. |
+| [Compact Blocks](compact_blocks) | Pack 9 blocks into 1, up to three times, and unpack them whenever you want. |
 | [Custom Skin](custom_skin) | Use a PNG file from your computer as your skin; other players with the mod see it too. |
 | [Durability Alerts](durability_alerts) | Warns you on screen before a tool, weapon or piece of armour breaks. |
 | [Dynamic Light](dynamic_light) | Torches and other light-emitting blocks light the way while you hold them. |
@@ -16,7 +17,7 @@ Native mods for [Horizon](https://github.com/horizon-rust/horizon), written in R
 | [Inventory Trash](inventory_trash) | A trash slot beside your inventory, with the last item recoverable. |
 | [Liftcraft](liftcraft) | Working elevators with a cabin, doors, call panels and floor selection. |
 | [Magnet Inventory](magnet_inventory) | An item magnet that pulls nearby dropped items towards you while you hold it. |
-| [Mobs Arena](mobs_arena) | PvE arenas in five days against Zombies and Skeletons, each ending with a boss. |
+| [Mobs Arena](mobs_arena) | PvE arenas in five days against Zombies, Skeletons and Spiders, each ending with a boss. |
 | [Oniricraft](oniricraft) | Sleep and enter a distorted dream of the place around your bed, full of anomalies to find. |
 | [Portable Crafting](portable_crafting) | A portable workbench: open a 3x3 crafting table anywhere. |
 | [Shulker Preview](shulker_preview) | See what a shulker box holds in its tooltip, without placing it. |

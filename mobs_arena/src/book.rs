@@ -27,7 +27,13 @@ pub enum Tab {
     Guia,
 }
 
-pub const TABS: [Tab; 4] = [Tab::Inicio, Tab::Creature(Creature::Zombie), Tab::Creature(Creature::Skeleton), Tab::Guia];
+pub const TABS: [Tab; 5] = [
+    Tab::Inicio,
+    Tab::Creature(Creature::Zombie),
+    Tab::Creature(Creature::Skeleton),
+    Tab::Creature(Creature::Spider),
+    Tab::Guia,
+];
 
 impl Tab {
     pub fn title(self) -> &'static str {
@@ -43,6 +49,7 @@ impl Tab {
             Tab::Inicio => "icono_calavera",
             Tab::Creature(Creature::Zombie) => "icono_carne",
             Tab::Creature(Creature::Skeleton) => "icono_hueso",
+            Tab::Creature(Creature::Spider) => "icono_arana",
             Tab::Guia => "icono_trofeo",
         }
     }
@@ -53,6 +60,7 @@ pub fn day_art(c: Creature, day: u8) -> String {
     match c {
         Creature::Zombie => format!("dia{day}"),
         Creature::Skeleton => format!("esq_dia{day}"),
+        Creature::Spider => format!("ara_dia{day}"),
     }
 }
 
@@ -61,6 +69,7 @@ pub fn portrait(c: Creature) -> &'static str {
     match c {
         Creature::Zombie => "retrato_zombie",
         Creature::Skeleton => "retrato_esqueleto",
+        Creature::Spider => "retrato_arana",
     }
 }
 
@@ -72,7 +81,7 @@ pub(crate) fn sprite_name(n: &str) -> String {
 pub struct Layout {
     pub book: [f32; 4],
     pub banner: [f32; 4],
-    pub tabs: [[f32; 4]; 4],
+    pub tabs: [[f32; 4]; TABS.len()],
     /// Página izquierda y derecha (zona de contenido).
     pub left: [f32; 4],
     pub right: [f32; 4],
@@ -96,7 +105,7 @@ pub fn layout(size: [f32; 2]) -> Layout {
     let right = page(0.58);
     let banner_w = 130.0_f32.min(bw * 0.4);
     let banner = [bx + (bw - banner_w) / 2.0, by - 26.0, banner_w, banner_w * 256.0 / 480.0];
-    let mut tabs = [[0.0; 4]; 4];
+    let mut tabs = [[0.0; 4]; TABS.len()];
     for (i, t) in tabs.iter_mut().enumerate() {
         *t = [x0, by + 12.0 + i as f32 * (TAB_H + 4.0), TAB_W, TAB_H];
     }
@@ -117,14 +126,13 @@ pub fn contains(r: [f32; 4], p: [f32; 2]) -> bool {
 pub enum Click {
     Tab(Tab),
     Day(u8),
-    Play(u8),
-    /// Dentro de una arena, el botón de jugar sirve para abandonarla.
+    /// Dentro de una arena, el botón de la página derecha sirve para abandonarla.
     Abandon,
     None,
 }
 
-/// Qué hay bajo el cursor. `day` es el día seleccionado en la pestaña de criatura.
-pub fn click(l: &Layout, tab: Tab, day: u8, mouse: [f32; 2], playable: [bool; DAYS as usize], in_arena: bool) -> Click {
+/// Qué hay bajo el cursor. El libro solo informa: a las arenas se entra por su portal.
+pub fn click(l: &Layout, tab: Tab, mouse: [f32; 2], in_arena: bool) -> Click {
     for (t, r) in TABS.iter().zip(l.tabs) {
         if contains(r, mouse) {
             return Click::Tab(*t);
@@ -138,9 +146,6 @@ pub fn click(l: &Layout, tab: Tab, day: u8, mouse: [f32; 2], playable: [bool; DA
         }
         if contains(l.play, mouse) && in_arena {
             return Click::Abandon;
-        }
-        if contains(l.play, mouse) && playable[usize::from(day.clamp(1, DAYS) - 1)] {
-            return Click::Play(day);
         }
     }
     Click::None
@@ -181,10 +186,18 @@ pub fn day_name(c: Creature, day: u8) -> &'static str {
         "Osario fortificado",
         "Coliseo de huesos",
     ];
+    const SPIDER: [&str; 5] = [
+        "Bosque amortajado",
+        "Mina infestada",
+        "Barranco de los capullos",
+        "Ciudadela de seda",
+        "Trono de la tejedora",
+    ];
     let i = usize::from(day.clamp(1, DAYS) - 1);
     match c {
         Creature::Zombie => ZOMBIE[i],
         Creature::Skeleton => SKELETON[i],
+        Creature::Spider => SPIDER[i],
     }
 }
 
@@ -202,22 +215,37 @@ pub fn day_text(c: Creature, day: u8) -> &'static str {
         "Pilares de hueso y muretes-osario donde cubrirse de las flechas. Dos frentes.",
         "Torres de vigía en ruinas sobre arena roja. Tres frentes de arqueros y espadachines.",
         "Fortaleza de arenisca y hueso. Cuatro frentes; arcos y espadas encantados y armaduras.",
-        "Coliseo inmenso. El Esqueleto colosal blande un hueso gigante y desata una lluvia de huesos: solo te salva estar bajo techo.",
+        "El Esqueleto colosal desata una lluvia de huesos: solo te salva estar bajo techo.",
+    ];
+    const SPIDER: [&str; 5] = [
+        "Troncos secos y seda. Las arañas trepan los muros y las de cueva envenenan. Un frente.",
+        "Pilares y vigas con telarañas. Más arañas venenosas y dos frentes opuestos.",
+        "Capullos enormes entre toba y raíces. Tres frentes; las telarañas te frenan a ti, no a ellas.",
+        "Pizarra envuelta en seda. Cuatro frentes de arañas veloces, fuertes, duras o invisibles.",
+        "La Araña colosal marca dónde estás y salta: sal del círculo o te atrapará en su seda.",
     ];
     let i = usize::from(day.clamp(1, DAYS) - 1);
     match c {
         Creature::Zombie => ZOMBIE[i],
         Creature::Skeleton => SKELETON[i],
+        Creature::Spider => SPIDER[i],
     }
 }
 
-pub const INTRO: &str = "Cada criatura tiene su propia dimensión con cinco arenas: cuatro días de oleadas cada vez mayores y un jefe final. Supera un día para abrir el siguiente. Al derrotar al jefe ganas su trofeo y se desbloquea la siguiente criatura.\n\nElige una criatura en las pestañas de la izquierda.";
+pub const INTRO: &str = "Cada criatura tiene su propia dimensión con cinco arenas: cuatro días de oleadas cada vez mayores y un jefe final. Supera un día para abrir el siguiente. Al derrotar al jefe ganas su trofeo y se desbloquea la siguiente criatura.\n\nSolo se entra por su portal: mira cómo montarlo en la guía.";
 
-pub const GUIDE: [(&str, &str); 4] = [
-    ("1. Portal Zombie", "8 carnes podridas: 1 carne prensada. 2 carnes prensadas y un cubo de agua: 1 cubo de jugo. Cava un estanque de 2x2 en tierra, vierte 4 cubos y métete."),
-    ("2. Portal Esqueleto", "8 huesos: 1 fragmento de médula. 2 fragmentos: 1 médula ósea. Haz un hueco de 2x2 rodeado de bloques de hueso (también debajo), coloca 4 médulas y súbete."),
-    ("3. Las reglas", "Cada jugador tiene su arena. Es intocable y no hay botín. Si mueres, el día se reinicia y no pierdes tu inventario."),
-    ("4. Salir", "Al ganar eliges: seguir al día siguiente o volver al mundo. Aquí puedes repetir cualquier día superado o abandonar la arena."),
+/// Guía: los portales en la página izquierda y lo demás en la derecha.
+pub const GUIDE: [&[(&str, &str)]; 2] = [
+    &[
+        ("Portal Zombie", "64 carnes podridas y 4 cubos de agua: 4 cubos de jugo. Hueco de 2x2 en tierra."),
+        ("Portal Esqueleto", "Con 64 huesos, 4 médulas óseas. Hueco de 2x2 en bloques de hueso."),
+        ("Portal Araña", "Con 64 hilos, 4 sacos de huevos. Hueco de 2x2 en lana blanca."),
+    ],
+    &[
+        ("Cómo se montan", "Rodea el hueco, pon base debajo, llénalo y métete. Es la única entrada."),
+        ("Las reglas", "Los enemigos dan experiencia, no botín. Si mueres, repites el día sin perder nada."),
+        ("Salir", "Al ganar eliges seguir o volver. Dentro, este libro te deja abandonar."),
+    ],
 ];
 
 fn day_shape(day: u8) -> &'static str {
@@ -247,14 +275,16 @@ pub struct View<'a> {
     pub day: u8,
 }
 
-pub fn playable(v: &View<'_>) -> [bool; DAYS as usize] {
-    let mut out = [false; DAYS as usize];
-    if let (true, false, Tab::Creature(c)) = (v.known, v.in_arena, v.tab) {
-        for (i, o) in out.iter_mut().enumerate() {
-            *o = v.progress.can_play(c.id(), i as u8 + 1);
-        }
+/// Estado de un día para la página derecha: `(texto, si es bueno)`. El portal lleva al primero sin
+/// superar o, con la criatura completada, otra vez al jefe.
+pub fn day_state(progress: &Progress, c: Creature, day: u8) -> (&'static str, bool) {
+    if day == progress.next_day(c.id()).unwrap_or(DAYS) {
+        ("Te espera en el portal", true)
+    } else if progress.creature(c.id()).days_completed >= day {
+        ("Superado", true)
+    } else {
+        ("Bloqueado", false)
     }
-    out
 }
 
 pub(crate) fn icon(draw: &mut dyn mod_api::DrawContext, name: &str, at: [f32; 2], size: f32) {
@@ -339,16 +369,14 @@ pub fn render(draw: &mut dyn mod_api::DrawContext, size: [f32; 2], mouse: [f32; 
             let s = (lw - 20.0).min(56.0);
             icon(draw, "icono_candado", [lx + (lw - s) / 2.0, ly + (lh - s) / 2.0 - 6.0], s);
             put(draw, creature.name(), rx, ry, INK_DIM);
-            let prev = Creature::ALL.iter().position(|c| *c == creature).and_then(|i| i.checked_sub(1)).map(|i| Creature::ALL[i]);
-            let text = match prev {
-                Some(p) => format!("Bloqueado. Derrota al {} del día 5 para desbloquear esta criatura.", p.boss_name()),
+            let text = match creature.previous() {
+                Some(p) => format!("Bloqueado. Derrota {} del día 5 para desbloquear esta criatura.", p.to_boss()),
                 None => "Bloqueado.".to_owned(),
             };
             paragraph(draw, &text, rx, ry + 10.0, rw, INK);
         }
         Tab::Creature(creature) => {
             let c = prog.creature(creature.id());
-            let ok = playable(v);
             for (i, r) in l.days.iter().enumerate() {
                 let day = i as u8 + 1;
                 let can = prog.can_play(creature.id(), day);
@@ -363,7 +391,6 @@ pub fn render(draw: &mut dyn mod_api::DrawContext, size: [f32; 2], mouse: [f32; 
                 centered(draw, &label, [r[0] + 20.0, r[1], r[2] - 24.0, r[3]], color, true);
             }
             let day = v.day.clamp(1, DAYS);
-            let di = usize::from(day - 1);
             draw.sprite(&sprite_name(&day_art(creature, day)), [0.0, 0.0, 348.0, 122.0], [rx, ry, rw, (rw * 122.0 / 348.0).floor()], None);
             let mut y = ry + (rw * 122.0 / 348.0).floor() + 3.0;
             y = paragraph(draw, day_name(creature, day), rx, y, rw, TITLE);
@@ -381,22 +408,18 @@ pub fn render(draw: &mut dyn mod_api::DrawContext, size: [f32; 2], mouse: [f32; 
                 put(draw, &line, rx, y + 1.0, INK_DIM);
                 y += LH;
             }
-            let can = ok[di] || v.in_arena;
-            let hover = can && contains(l.play, mouse);
-            button(draw, if !can { "boton_off" } else if hover { "boton_hover" } else { "boton_normal" }, l.play);
-            let label = if v.in_arena {
-                "Abandonar arena"
-            } else if !can {
-                "Bloqueado"
-            } else if c.days_completed >= day {
-                "Repetir"
+            if v.in_arena {
+                button(draw, if contains(l.play, mouse) { "boton_hover" } else { "boton_normal" }, l.play);
+                centered(draw, "Abandonar arena", l.play, BTN_TEXT, true);
             } else {
-                "Jugar"
-            };
-            centered(draw, label, l.play, if can { BTN_TEXT } else { 0xFF_a0_a0_a0 }, true);
+                // Sin botón: el libro informa y a la arena se entra por el portal.
+                let (label, good) = day_state(prog, creature, day);
+                let w = width(draw, label);
+                put(draw, label, rx + (rw - w) / 2.0, l.play[1] + 7.0, if good { GOOD } else { INK_DIM });
+            }
         }
         Tab::Guia => {
-            for (page, steps) in [(l.left, &GUIDE[..2]), (l.right, &GUIDE[2..])] {
+            for (page, steps) in [l.left, l.right].into_iter().zip(GUIDE) {
                 let mut y = page[1];
                 for (title, body) in steps {
                     put(draw, title, page[0], y, GOOD);
@@ -467,29 +490,54 @@ mod tests {
         }
     }
 
+    /// La guía no se corta y cabe en las páginas con la ventana más pequeña.
     #[test]
-    fn clicks_select_tabs_days_and_play() {
+    fn guide_fits_its_pages() {
+        let l = layout([427.0, 240.0]);
+        for (page, steps) in [l.left, l.right].into_iter().zip(GUIDE) {
+            let lines: usize = steps.iter().map(|(_, body)| wrap(body, page[2], &|s| s.chars().count() as f32 * 5.6 * TS).len()).sum();
+            let height = lines as f32 * LH + steps.len() as f32 * 13.0 - 4.0;
+            assert!(height <= page[3], "{height} de {}", page[3]);
+        }
+    }
+
+    /// El texto de cada día cabe en las cuatro líneas que quedan sobre el botón.
+    #[test]
+    fn day_texts_fit_above_the_button() {
+        let l = layout([427.0, 240.0]);
+        for c in Creature::ALL {
+            for day in 1..=DAYS {
+                let n = wrap(day_text(c, day), l.right[2], &|s| s.chars().count() as f32 * 5.6 * TS).len();
+                assert!(n <= 4, "{} día {day}: {n} líneas", c.name());
+            }
+        }
+    }
+
+    /// Dentro de la arena se puede abandonar; fuera, el libro no lleva a ninguna parte.
+    #[test]
+    fn clicks_select_tabs_and_days_but_never_enter() {
         let l = layout([640.0, 360.0]);
-        let t = l.tabs[3];
-        assert_eq!(click(&l, Tab::Inicio, 1, [t[0] + 2.0, t[1] + 2.0], [false; 5], false), Click::Tab(Tab::Guia));
+        let zombie = Tab::Creature(Creature::Zombie);
+        let t = l.tabs[TABS.len() - 1];
+        assert_eq!(click(&l, Tab::Inicio, [t[0] + 2.0, t[1] + 2.0], false), Click::Tab(Tab::Guia));
         let d = l.days[2];
-        assert_eq!(click(&l, Tab::Creature(Creature::Zombie), 1, [d[0] + 2.0, d[1] + 2.0], [false; 5], false), Click::Day(3));
-        assert_eq!(click(&l, Tab::Guia, 1, [d[0] + 2.0, d[1] + 2.0], [false; 5], false), Click::None);
+        assert_eq!(click(&l, zombie, [d[0] + 2.0, d[1] + 2.0], false), Click::Day(3));
+        assert_eq!(click(&l, Tab::Guia, [d[0] + 2.0, d[1] + 2.0], false), Click::None);
         let p = [l.play[0] + 2.0, l.play[1] + 2.0];
-        assert_eq!(click(&l, Tab::Creature(Creature::Zombie), 2, p, [true, true, false, false, false], false), Click::Play(2));
-        assert_eq!(click(&l, Tab::Creature(Creature::Zombie), 3, p, [true, true, false, false, false], false), Click::None);
-        assert_eq!(click(&l, Tab::Creature(Creature::Zombie), 3, p, [false; 5], true), Click::Abandon);
+        assert_eq!(click(&l, zombie, p, false), Click::None);
+        assert_eq!(click(&l, zombie, p, true), Click::Abandon);
     }
 
     #[test]
-    fn replay_only_up_to_the_next_pending_day() {
+    fn day_state_points_at_the_day_of_the_portal() {
         let mut p = Progress::default();
         p.complete_day("zombie", 1);
-        p.complete_day("zombie", 2);
-        let v = View { progress: &p, known: true, in_arena: false, tab: Tab::Creature(Creature::Zombie), day: 1 };
-        assert_eq!(playable(&v), [true, true, true, false, false]);
-        let v = View { in_arena: true, ..v };
-        assert_eq!(playable(&v), [false; 5]);
+        let texts = |p: &Progress| (1..=DAYS).map(|d| day_state(p, Creature::Zombie, d).0).collect::<Vec<_>>();
+        assert_eq!(texts(&p), ["Superado", "Te espera en el portal", "Bloqueado", "Bloqueado", "Bloqueado"]);
+        for d in 2..=DAYS {
+            p.complete_day("zombie", d);
+        }
+        assert_eq!(texts(&p), ["Superado", "Superado", "Superado", "Superado", "Te espera en el portal"]);
     }
 
     #[test]
@@ -498,5 +546,6 @@ mod tests {
         assert_eq!(day_stats(Creature::Zombie, 5)[0], "1 jefe");
         assert_eq!(day_stats(Creature::Zombie, 5)[1], "200 PV");
         assert_eq!(day_stats(Creature::Skeleton, 5)[1], "400 PV");
+        assert_eq!(day_stats(Creature::Spider, 5)[1], "600 PV");
     }
 }

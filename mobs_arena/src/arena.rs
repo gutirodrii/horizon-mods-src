@@ -28,6 +28,12 @@ pub const BLOCKS: &[&str] = &[
     "minecraft:sand", "minecraft:sandstone", "minecraft:gravel", "minecraft:red_sand", "minecraft:red_sandstone",
     "minecraft:terracotta", "minecraft:smooth_sandstone", "minecraft:cut_sandstone", "minecraft:chiseled_sandstone",
     "minecraft:cut_red_sandstone", "minecraft:dead_bush", "minecraft:red_sandstone_wall",
+    // Arenas de la Araña.
+    "minecraft:cobweb", "minecraft:white_wool", "minecraft:light_gray_wool", "minecraft:purple_wool", "minecraft:black_wool",
+    "minecraft:pale_moss_block", "minecraft:pale_oak_log", "minecraft:spruce_planks", "minecraft:spruce_log",
+    "minecraft:dark_oak_planks", "minecraft:tuff", "minecraft:tuff_bricks", "minecraft:polished_tuff",
+    "minecraft:muddy_mangrove_roots", "minecraft:moss_block", "minecraft:deepslate_tiles",
+    "minecraft:cracked_deepslate_tiles", "minecraft:chiseled_deepslate",
 ];
 
 /// Criatura y día de la arena a partir del id del nivel (`mobs_arena:<letra>_d<día>_<jugador>_<partida>`).
@@ -45,7 +51,7 @@ pub fn day_of_level(level: &str) -> Option<u8> {
     parse_level(level).map(|(_, d)| d)
 }
 
-/// Nombre de carpeta de una arena de cualquier criatura (`z_d…`, `s_d…`).
+/// Nombre de carpeta de una arena de cualquier criatura (`z_d…`, `s_d…`, `a_d…`).
 pub fn is_arena_folder(name: &str) -> bool {
     parse_level(&format!("{}:{name}", crate::MOD_ID)).is_some()
 }
@@ -136,8 +142,10 @@ pub fn block_at(creature: Creature, day: u8, x: i32, y: i32, z: i32) -> Option<&
     if y < FLOOR_Y - 5 {
         return None;
     }
-    if creature == Creature::Skeleton {
-        return crate::osario::body(day, x, y, z);
+    match creature {
+        Creature::Zombie => {}
+        Creature::Skeleton => return crate::osario::body(day, x, y, z),
+        Creature::Spider => return crate::nido::body(day, x, y, z),
     }
     let depth = crate::decor::sunken(day, x, z);
     if depth > 0 && !is_edge(day, x, z) {

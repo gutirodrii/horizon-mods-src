@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "compact_blocks:double_compact_soul_sand"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

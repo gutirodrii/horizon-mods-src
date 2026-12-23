@@ -1,7 +1,7 @@
 id = "mobs_arena"
 name = "Mobs Arena"
-version = "0.1.0"
-description = "PvE arenas in five days against Zombies and Skeletons, each ending with a boss."
+version = "0.2.1"
+description = "PvE arenas in five days against Zombies, Skeletons and Spiders, each ending with a boss."
 authors = ["gutirodrii"]
 license = "MIT"
 homepage = "https://github.com/gutirodrii/horizon-mods-src/tree/main/mobs_arena"

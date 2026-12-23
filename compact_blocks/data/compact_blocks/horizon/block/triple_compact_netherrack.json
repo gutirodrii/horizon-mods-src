@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:netherrack",
+  "properties": {
+    "hardness": 1.2,
+    "explosion_resistance": 1.2,
+    "sounds": "minecraft:netherrack"
+  }
+}

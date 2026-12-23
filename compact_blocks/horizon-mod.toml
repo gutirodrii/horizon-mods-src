@@ -1,0 +1,11 @@
+id = "compact_blocks"
+name = "Compact Blocks"
+version = "0.1.0"
+description = "Pack 9 blocks into 1, up to three times (x9, x81 and x729), and unpack them whenever you want."
+authors = ["gutirodrii"]
+license = "MIT"
+homepage = "https://github.com/gutirodrii/horizon-mods-src/tree/main/compact_blocks"
+# A content mod: data only, no code. tools/generar.py writes data/ and assets/.
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
