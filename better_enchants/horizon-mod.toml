@@ -1,6 +1,6 @@
 id = "better_enchants"
 name = "Better Enchants"
-version = "0.1.1"
+version = "0.1.2"
 description = "Enchantments go to higher levels with a bigger effect, and tooltips show the real damage and protection."
 authors = ["gutirodrii"]
 license = "MIT"

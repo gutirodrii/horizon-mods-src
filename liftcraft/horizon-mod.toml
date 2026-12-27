@@ -1,6 +1,6 @@
 id = "liftcraft"
 name = "Liftcraft"
-version = "0.1.0"
+version = "0.1.1"
 description = "Working elevators with a cabin, doors, call panels and floor selection."
 authors = ["gutirodrii"]
 license = "MIT"

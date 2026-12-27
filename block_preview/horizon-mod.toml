@@ -1,6 +1,6 @@
 id = "block_preview"
 name = "Block Preview"
-version = "0.1.0"
+version = "0.1.1"
 description = "Shows a ghost of the block in your hand where it would be placed, with its real orientation."
 authors = ["gutirodrii"]
 license = "MIT"

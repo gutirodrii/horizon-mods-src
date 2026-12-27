@@ -1,6 +1,6 @@
 id = "mobs_arena"
 name = "Mobs Arena"
-version = "0.2.1"
+version = "0.2.2"
 description = "PvE arenas in five days against Zombies, Skeletons and Spiders, each ending with a boss."
 authors = ["gutirodrii"]
 license = "MIT"

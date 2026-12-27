@@ -1,6 +1,6 @@
 id = "colored_bars"
 name = "Colored Bars"
-version = "0.1.0"
+version = "0.1.1"
 description = "The armour and heart bars keep filling with new colours once they are full."
 authors = ["gutirodrii"]
 license = "MIT"

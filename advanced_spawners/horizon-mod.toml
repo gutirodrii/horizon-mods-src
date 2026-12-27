@@ -1,6 +1,6 @@
 id = "advanced_spawners"
 name = "Advanced Spawners"
-version = "0.1.0"
+version = "0.1.1"
 description = "Craftable spawners you set with a spawn egg and upgrade with materials."
 authors = ["gutirodrii"]
 license = "MIT"

@@ -36,3 +36,12 @@ Horizon Launcher native builds of the 19 packages of release `v0.1.0` against Ni
 
 - `tree_feller-0.2.0-native-build.log`: build of `tree_feller-0.2.0.hmod` (SHA-256 `f77379380975b315cc2ac397a7f37baac1f5a448058b38bd6433418b18d5be77`) against the same pins, in a test instance together with other mods. Mods without a `Compiling` line were reused from an earlier build.
 - `tree_feller-0.2.0-native-mods.json`: the launcher's record of that build.
+
+## Minecraft 26.4.1
+
+Horizon Launcher native builds of the 22 native packages released on 2026-12-27, against Nightly 2026-12-25 (Horizon `0342a42bd8279d6d5ba4b06ef6f3271b797f5667`, Mixins `4b21053b491513f3991272cca1898e39889de06c`), on Windows x64.
+
+- `26.4.1-native-build.log`: build of the 22 packages together; each has its `Compiling` line. The `custom_skin` and `world_map_waypoints` packages in it differ from the released ones only in their readme.
+- `26.4.1-native-build-custom_skin-world_map_waypoints.log`: build of the released packages of those two. The other 20 were reused from the first build.
+- `26.4.1-native-mods.json` and `26.4.1-native-mods-custom_skin-world_map_waypoints.json`: the launcher's records of those builds. Their `mods[].sha256` values are the launcher's own digests, not the SHA-256 of the `.hmod` files.
+- `SHA256SUMS-26.4.1`: SHA-256 of the 23 release packages, `compact_blocks` (no code) included.

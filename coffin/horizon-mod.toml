@@ -1,6 +1,6 @@
 id = "coffin"
 name = "Coffin"
-version = "0.1.0"
+version = "0.1.1"
 description = "When you die, your items wait in a coffin at the place of your death."
 authors = ["gutirodrii"]
 license = "MIT"

@@ -1,6 +1,6 @@
 id = "tree_feller"
 name = "Tree Feller"
-version = "0.2.0"
+version = "0.2.1"
 description = "Lumberjack, an axe enchantment that fells a whole tree, leaves included, when you break its base."
 authors = ["gutirodrii"]
 license = "MIT"

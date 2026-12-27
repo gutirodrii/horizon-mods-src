@@ -1,6 +1,6 @@
 id = "portable_crafting"
 name = "Portable Crafting"
-version = "0.1.0"
+version = "0.1.1"
 description = "A portable workbench: open a 3x3 crafting table anywhere."
 authors = ["gutirodrii"]
 license = "MIT"

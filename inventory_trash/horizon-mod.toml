@@ -1,6 +1,6 @@
 id = "inventory_trash"
 name = "Inventory Trash"
-version = "0.1.0"
+version = "0.1.1"
 description = "A trash slot beside your inventory, with the last item recoverable."
 authors = ["gutirodrii"]
 license = "MIT"

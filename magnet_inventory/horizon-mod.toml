@@ -1,6 +1,6 @@
 id = "magnet_inventory"
 name = "Magnet Inventory"
-version = "0.1.0"
+version = "0.1.1"
 description = "An item magnet that pulls nearby dropped items towards you while you hold it."
 authors = ["gutirodrii"]
 license = "MIT"

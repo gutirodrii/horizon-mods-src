@@ -1,6 +1,6 @@
 id = "shulker_preview"
 name = "Shulker Preview"
-version = "0.1.0"
+version = "0.1.1"
 description = "See what a shulker box holds in its tooltip, without placing it."
 authors = ["gutirodrii"]
 license = "MIT"

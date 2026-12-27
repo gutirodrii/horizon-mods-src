@@ -1,6 +1,6 @@
 id = "chest_finder"
 name = "Chest Finder"
-version = "0.1.0"
+version = "0.1.1"
 description = "Search for an item in nearby chests, barrels and shulker boxes without opening them."
 authors = ["gutirodrii"]
 license = "MIT"

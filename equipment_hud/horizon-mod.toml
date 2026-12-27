@@ -1,6 +1,6 @@
 id = "equipment_hud"
 name = "Equipment HUD"
-version = "0.1.0"
+version = "0.1.1"
 description = "Keeps your armour and both hands on screen with their durability."
 authors = ["gutirodrii"]
 license = "MIT"

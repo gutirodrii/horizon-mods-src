@@ -1,6 +1,6 @@
 id = "building_wand"
 name = "Building Wand"
-version = "0.1.0"
+version = "0.1.1"
 description = "A wand that builds lines, walls, floors and cubes from two points, using blocks you carry."
 authors = ["gutirodrii"]
 license = "MIT"

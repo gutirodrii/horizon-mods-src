@@ -1,6 +1,6 @@
 id = "durability_alerts"
 name = "Durability Alerts"
-version = "0.1.0"
+version = "0.1.1"
 description = "Warns you on screen before a tool, weapon or piece of armour breaks."
 authors = ["gutirodrii"]
 license = "MIT"

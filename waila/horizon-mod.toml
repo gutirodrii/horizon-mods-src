@@ -1,6 +1,6 @@
 id = "waila"
 name = "Waila"
-version = "0.1.0"
+version = "0.1.1"
 description = "Shows what block or creature you are looking at, its mod, its health and the right tool."
 authors = ["gutirodrii"]
 license = "MIT"

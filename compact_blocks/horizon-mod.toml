@@ -1,6 +1,6 @@
 id = "compact_blocks"
 name = "Compact Blocks"
-version = "0.1.0"
+version = "0.1.1"
 description = "Pack 9 blocks into 1, up to three times (x9, x81 and x729), and unpack them whenever you want."
 authors = ["gutirodrii"]
 license = "MIT"

@@ -1,6 +1,6 @@
 id = "smart_inventory"
 name = "Smart Inventory"
-version = "0.1.0"
+version = "0.1.1"
 description = "Sort, Quick Stack, Restock and Deposit All buttons for your inventory and chests."
 authors = ["gutirodrii"]
 license = "MIT"

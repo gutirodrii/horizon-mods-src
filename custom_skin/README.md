@@ -4,7 +4,7 @@ Use a PNG file from your computer as your skin; other players with the mod see i
 
 - Set the file's path in `config/custom_skin.toml`; choose the classic or slim model in the mod's settings.
 - **Files and network:** it reads only the PNG you set and sends its pixels, over the game's own connection, to the server you are playing on, which passes them to players with the mod. It contacts no other address.
-- It uses two mixins on the game's skin drawing, so each version works only with the exact Horizon build it was made for (Nightly 2026-12-20).
+- It uses two mixins on the game's skin drawing, so each version works only with the exact Horizon build it was made for (Nightly 2026-12-25).
 
 ## Multiplayer
 
