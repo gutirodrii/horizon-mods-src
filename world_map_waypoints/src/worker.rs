@@ -25,7 +25,15 @@ pub enum Job {
     OverviewOf { dim: u16, key: Key, path: PathBuf, others: u16 },
     Paint { tile: TileKey, sig: u64, source: Source },
     Save { dim: u16, key: Key, rev: u64, path: PathBuf, region: Arc<Region> },
-    Text { path: PathBuf, text: String },
+    Text { what: What, path: PathBuf, text: String },
+}
+
+/// Qué archivo de texto se escribe, para saber cuál repetir si falla.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum What {
+    Book,
+    /// Las estructuras de una dimensión.
+    Structures(u16),
 }
 
 impl Job {
@@ -48,8 +56,11 @@ pub enum Loaded {
 pub enum Done {
     Loaded { dim: u16, key: Key, what: Loaded },
     Overview { dim: u16, key: Key, rev: u64, overview: Option<Arc<Overview>> },
+    /// La región que había que resumir no está en el disco o se apartó por dañada.
+    NoRegion { dim: u16, key: Key },
     Painted { tile: TileKey, sig: u64, rgba: Option<Vec<u8>> },
     Saved { dim: u16, key: Key, rev: u64, ok: bool },
+    Wrote { what: What, ok: bool },
 }
 
 #[derive(Default)]
@@ -85,9 +96,10 @@ impl Worker {
         self.done.try_recv().ok()
     }
 
-    /// Termina lo que haya que guardar y espera al hilo.
-    pub fn finish(mut self) {
+    /// Termina lo que haya que guardar, espera al hilo y devuelve lo que quedaba por recoger.
+    pub fn finish(mut self) -> Vec<Done> {
         self.close();
+        std::iter::from_fn(|| self.poll()).collect()
     }
 
     fn close(&mut self) {
@@ -143,13 +155,20 @@ fn work(job: Job) -> Option<Done> {
             Some(Done::Overview { dim, key, rev, overview })
         }
         Job::OverviewOf { dim, key, path, others } => {
-            let overview = catch_unwind(AssertUnwindSafe(|| {
-                let region = Region::decode(&std::fs::read(&path).ok()?)?;
-                let mut hood = Hood(Default::default(), others);
-                hood.0[4] = Some(Arc::new(region));
-                Some(Arc::new(Overview::of(&hood)))
+            let overview = catch_unwind(AssertUnwindSafe(|| match load(&path) {
+                Loaded::Region(region) => {
+                    let mut hood = Hood(Default::default(), others);
+                    hood.0[4] = Some(Arc::new(*region));
+                    Ok(Some(Arc::new(Overview::of(&hood))))
+                }
+                Loaded::Missing | Loaded::Damaged => Err(()),
+                Loaded::Failed => Ok(None),
             }));
-            Some(Done::Overview { dim, key, rev: 0, overview: overview.ok().flatten() })
+            Some(match overview {
+                Ok(Err(())) => Done::NoRegion { dim, key },
+                Ok(Ok(overview)) => Done::Overview { dim, key, rev: 0, overview },
+                Err(_) => Done::Overview { dim, key, rev: 0, overview: None },
+            })
         }
         Job::Paint { tile, sig, source } => {
             let mode: Mode = tile.mode;
@@ -160,17 +179,14 @@ fn work(job: Job) -> Option<Done> {
             Some(Done::Painted { tile, sig, rgba: rgba.ok().flatten() })
         }
         Job::Save { dim, key, rev, path, region } => {
-            let ok = catch_unwind(AssertUnwindSafe(|| write_atomic(&path, &region.encode()))).is_ok_and(|r| report(&path, r));
+            let ok = catch_unwind(AssertUnwindSafe(|| write_patiently(&path, &region.encode()))).is_ok_and(|r| report(&path, r));
             Some(Done::Saved { dim, key, rev, ok })
         }
-        Job::Text { path, text } => {
-            report(&path, write_atomic(&path, text.as_bytes()));
-            None
-        }
+        Job::Text { what, path, text } => Some(Done::Wrote { what, ok: report(&path, write_patiently(&path, text.as_bytes())) }),
     }
 }
 
-fn report(path: &Path, r: io::Result<()>) -> bool {
+pub fn report(path: &Path, r: io::Result<()>) -> bool {
     if let Err(e) = &r {
         eprintln!("[world_map_waypoints] no se pudo guardar {}: {e}", path.display());
     }
@@ -193,15 +209,47 @@ fn load(path: &Path) -> Loaded {
 
 /// Aparta un archivo que no se entiende: nunca se borra ni se pisa.
 pub fn set_aside(path: &Path) -> io::Result<()> {
+    std::fs::rename(path, damaged_name(path)?)
+}
+
+/// Guarda una copia de un archivo que solo se entiende en parte.
+pub fn keep_copy(path: &Path) -> io::Result<()> {
+    std::fs::copy(path, damaged_name(path)?).map(drop)
+}
+
+fn damaged_name(path: &Path) -> io::Result<PathBuf> {
     let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    for n in 1..1000 {
-        let to = path.with_file_name(format!("{name}.damaged{n}"));
-        if !to.exists() {
-            eprintln!("[world_map_waypoints] {} está dañado: se aparta como {}", path.display(), to.display());
-            return std::fs::rename(path, to);
-        }
+    let to = (1..1000).map(|n| path.with_file_name(format!("{name}.damaged{n}"))).find(|p| !p.exists());
+    let to = to.ok_or(io::Error::from(ErrorKind::AlreadyExists))?;
+    eprintln!("[world_map_waypoints] {} está dañado: se conserva como {}", path.display(), to.display());
+    Ok(to)
+}
+
+/// Lee un texto entero. `Ok(None)` si no existe; `Err` si existe pero ahora no se puede leer: entonces no
+/// hay que escribir encima. El segundo valor dice si había bytes que no son texto.
+pub fn read_text(path: &Path) -> io::Result<Option<(String, bool)>> {
+    match std::fs::read(path) {
+        Ok(bytes) => Ok(Some(match String::from_utf8(bytes) {
+            Ok(t) => (t, false),
+            Err(e) => (String::from_utf8_lossy(e.as_bytes()).into_owned(), true),
+        })),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
     }
-    Err(io::Error::from(ErrorKind::AlreadyExists))
+}
+
+/// Como `write_atomic`, insistiendo un poco: un antivirus o una copia de seguridad pueden tener el
+/// archivo cogido un momento.
+pub fn write_patiently(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut last = write_atomic(path, bytes);
+    for _ in 0..4 {
+        if last.is_ok() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        last = write_atomic(path, bytes);
+    }
+    last
 }
 
 /// Escribe en un archivo aparte y lo cambia de golpe: un corte de luz deja el viejo o el nuevo, no medio.
@@ -238,7 +286,7 @@ pub mod tests {
         for i in 0..12 {
             w.send(Job::Save { dim: 0, key: (i, 0), rev: 1, path: dir.join(crate::region::file_name((i, 0))), region: r.clone() });
         }
-        w.send(Job::Text { path: dir.join("waypoints.txt"), text: "hola".into() });
+        w.send(Job::Text { what: What::Book, path: dir.join("waypoints.txt"), text: "hola".into() });
         w.finish();
         for i in 0..12 {
             let p = dir.join(crate::region::file_name((i, 0)));

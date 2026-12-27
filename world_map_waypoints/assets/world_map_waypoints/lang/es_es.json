@@ -1,5 +1,6 @@
 {
   "key.world_map_waypoints.open": "Abrir mapa del mundo",
+  "key.world_map_waypoints.mark": "Marcar donde estoy",
   "world_map_waypoints.setting.explore_radius": "Radio de exploración",
   "world_map_waypoints.setting.explore_radius.tooltip": "Chunks alrededor del jugador que se apuntan en el mapa al explorar. Lo que queda más lejos sigue sin descubrir.",
   "world_map_waypoints.setting.hud": "HUD de navegación",
@@ -14,7 +15,10 @@
   "world_map_waypoints.hud_position.top_left": "Arriba a la izquierda",
   "world_map_waypoints.hud_position.top_right": "Arriba a la derecha",
   "world_map_waypoints.setting.death_waypoints": "Marcador al morir",
-  "world_map_waypoints.setting.death_waypoints.tooltip": "Crea un marcador donde mueres (se conservan los 5 últimos).",
+  "world_map_waypoints.setting.death_waypoints.tooltip": "Crea un marcador donde mueres. Se conservan los 5 últimos; si editas uno, se queda para siempre.",
+  "world_map_waypoints.setting.arrival": "Llegar al destino",
+  "world_map_waypoints.setting.arrival.tooltip": "El destino se quita solo al llegar. El marcador se queda.",
+  "world_map_waypoints.arrived": "Has llegado: %s",
   "world_map_waypoints.title": "Marcadores",
   "world_map_waypoints.search": "Buscar…",
   "world_map_waypoints.add_here": "Marcar aquí",

@@ -6,15 +6,16 @@ use crate::atlas::{server_folder, Atlas, Want};
 use crate::blocks::{Blocks, Look};
 use crate::hud::{self, Options, Position};
 use crate::i18n::Lang;
-use crate::net::{self, HelloMsg, StructuresMsg};
+use crate::net::{self, AskWorldMsg, HelloMsg, StructuresMsg};
 use crate::paint::Mode;
 use crate::scan::{Scan, Shape, Source, Step};
+use crate::session::{self, Next, Place, Wait};
 use crate::tiles::{self, TileKey, Tiles};
 use crate::ui::{self, Editor, Hit, Hits, Model};
 use crate::view::View;
-use crate::waypoints::{self, Waypoint, COLORS};
+use crate::waypoints::{self, Arrival, Waypoint, COLORS};
 use crate::worker;
-use crate::{KEY_OPEN, MOD_ID};
+use crate::{KEY_MARK, KEY_OPEN, MOD_ID};
 use mod_api::client::widgets::{TextField, Widgets};
 use mod_api::{BlockState, ChunkDeltaCursor, ClientHost, DynamicTextureError, EntityRef, Flow, Heightmap, Identifier, LevelRef};
 use std::collections::{HashMap, HashSet};
@@ -86,6 +87,10 @@ struct Screen {
     viewed: String,
     search: Option<(Widgets, mod_api::client::widgets::WidgetId)>,
     editor: Option<Editor>,
+    /// Abierta solo para apuntar un marcador: al acabar se cierra.
+    quick: bool,
+    /// La tecla que la abrió, hasta que se suelte: su repetición no debe escribir en el nombre.
+    held: Option<String>,
     menu: bool,
     confirm: bool,
     scroll: f32,
@@ -103,6 +108,10 @@ struct Screen {
 
 #[derive(Default)]
 struct State {
+    /// Dónde se está, aunque su mapa aún no esté abierto.
+    place: Option<Place>,
+    wait: Wait,
+    /// La clave del mapa abierto.
     world: Option<String>,
     atlas: Option<Atlas>,
     lang: Lang,
@@ -114,6 +123,8 @@ struct State {
 
     // Exploración.
     blocks: Blocks,
+    /// Con qué tabla de colores se han leído los chunks cargados.
+    colored: Option<u64>,
     roster: Option<(LevelRef, ChunkDeltaCursor)>,
     loaded: HashSet<(i32, i32)>,
     pending: HashSet<(i32, i32)>,
@@ -121,6 +132,7 @@ struct State {
     job: Option<(u16, Scan)>,
     hello: Option<(String, i32)>,
     was_alive: bool,
+    arrival: Arrival,
 
     screen: Screen,
     tiles: Tiles,
@@ -135,6 +147,8 @@ struct Shelf {
 static STATE: Mutex<Shelf> = Mutex::new(Shelf { state: None, busy: false });
 /// Lo que manda el servidor espera aquí al siguiente tick.
 static INBOX: Mutex<Vec<StructuresMsg>> = Mutex::new(Vec::new());
+/// El identificador del mundo que ha mandado el servidor.
+static ANSWER: Mutex<Option<String>> = Mutex::new(None);
 
 /// Devuelve el estado a su sitio pase lo que pase.
 struct Loan(Option<Box<State>>);
@@ -188,21 +202,28 @@ fn is_open(host: &dyn ClientHost) -> bool {
 // ---------------------------------------------------------------------------------------------
 // Dónde vive cada mundo.
 
-/// El mundo en el que se está: su clave y su carpeta. La de un mundo propio va dentro de él (se copia y se
-/// borra con el mundo); la de un servidor, con los datos del mod.
-fn world_place(host: &dyn ClientHost) -> Option<(String, PathBuf)> {
+/// El mundo en el que se está. El mapa de uno propio va dentro de él (se copia y se borra con el mundo).
+fn world_place(host: &dyn ClientHost) -> Option<Place> {
     let s = host.client_session().client_server()?;
     let game = host.instance_dir();
     if let Some(folder) = s.save_folder.filter(|f| !f.is_empty()) {
         let save = game.join("saves").join(&folder);
         if save.is_dir() {
-            return Some((format!("sp_{folder}"), save.join("horizon-mod-data").join(MOD_ID)));
+            return Some(Place::Own { key: format!("sp_{folder}"), dir: save.join("horizon-mod-data").join(MOD_ID) });
         }
     }
-    let name = s.address.or(s.name).filter(|n| !n.is_empty()).unwrap_or_else(|| "local".into());
-    let key = server_folder(&name);
-    let dir = mod_dir(host).join("worlds").join(&key);
-    Some((key, dir))
+    Some(Place::Guest { address: s.address.or(s.name).filter(|n| !n.is_empty()).unwrap_or_else(|| "local".into()) })
+}
+
+fn send<T: mod_api::PayloadCodec>(host: &dyn ClientHost, channel: &str, msg: &T) {
+    if let Ok(bytes) = mod_api::encode_payload(msg, 64) {
+        let _ = host.queue_payload_to_server(&mod_api::PayloadId(channel.into()), mod_api::PayloadBytes(bytes));
+    }
+}
+
+/// Si el servidor tiene un canal del mod; `None` mientras se negocia la conexión.
+fn channel(host: &dyn ClientHost, id: &str) -> Option<bool> {
+    host.server_connection_type().map(|_| host.has_channel(&mod_api::PayloadId(id.into())))
 }
 
 fn mod_dir(host: &dyn ClientHost) -> PathBuf {
@@ -210,18 +231,55 @@ fn mod_dir(host: &dyn ClientHost) -> PathBuf {
 }
 
 impl State {
-    fn enter(&mut self, host: &dyn ClientHost, key: String, dir: PathBuf) {
+    /// Sigue en qué mundo se está y abre su mapa en cuanto se sabe cuál es.
+    fn locate(&mut self, host: &dyn ClientHost) {
+        let place = world_place(host);
+        if place != self.place {
+            if self.place.is_some() {
+                self.leave(host);
+            }
+            self.place = place;
+        }
+        if self.atlas.is_some() {
+            return;
+        }
+        match self.place.clone() {
+            None => {}
+            Some(Place::Own { key, dir }) => {
+                let old = key.clone();
+                self.enter(host, key, dir, &old);
+            }
+            Some(Place::Guest { address }) => {
+                let answer = ANSWER.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                match self.wait.step(self.clock, channel(host, net::CH_ASK_WORLD), answer.as_deref()) {
+                    Next::Wait => {}
+                    Next::Ask => send(host, net::CH_ASK_WORLD, &AskWorldMsg { version: mod_api::VarInt(1) }),
+                    Next::Open(id) => {
+                        let folder = server_folder(&address);
+                        let dir = session::guest_dir(&mod_dir(host).join("worlds"), &folder, id.as_deref());
+                        self.enter(host, id.map_or(folder.clone(), |id| format!("id_{id}")), dir, &folder);
+                    }
+                }
+            }
+        }
+    }
+
+    /// `old`: la clave con la que la versión 0.1 guardaba los marcadores de este mundo.
+    fn enter(&mut self, host: &dyn ClientHost, key: String, dir: PathBuf, old: &str) {
         if !std::mem::replace(&mut self.prefs_read, true) {
             self.prefs = std::fs::read_to_string(mod_dir(host).join("prefs.txt")).map(|t| Prefs::decode(&t)).unwrap_or_default();
         }
         let new = !dir.join("waypoints.txt").exists();
         let mut atlas = Atlas::open(dir);
         // Marcadores de la versión 0.1, que los guardaba en otro sitio.
-        if new
-            && let Ok(old) = std::fs::read_to_string(mod_dir(host).join("worlds").join(waypoints::sanitize(&key)).join("waypoints.txt"))
-        {
-            atlas.book = waypoints::decode(&old);
+        let file = mod_dir(host).join("worlds").join(waypoints::sanitize(old)).join("waypoints.txt");
+        if new && let Ok(text) = std::fs::read_to_string(&file) {
+            atlas.book = waypoints::decode(&text);
             atlas.touch_book();
+            // Otro mundo con la misma dirección no los hereda también.
+            if key != old {
+                let _ = std::fs::rename(&file, file.with_extension("txt.imported"));
+            }
         }
         self.lang.refresh();
         self.atlas = Some(atlas);
@@ -235,6 +293,11 @@ impl State {
             a.close();
         }
         self.world = None;
+        self.place = None;
+        self.wait = Wait::default();
+        *ANSWER.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        INBOX.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        self.arrival = Arrival::default();
         self.roster = None;
         self.loaded.clear();
         self.pending.clear();
@@ -333,6 +396,12 @@ impl State {
         if !self.blocks.step(host) {
             return;
         }
+        // Otro paquete de recursos: lo que está cargado se vuelve a leer con sus colores.
+        let version = self.blocks.version();
+        if self.colored.replace(version.unwrap_or(0)).is_some_and(|v| Some(v) != version) {
+            self.pending.extend(self.loaded.iter().copied());
+            self.job = None;
+        }
         let Some(atlas) = self.atlas.as_mut() else { return };
         let dim = atlas.dim(host.dimension());
         let Some((min_y, height)) = level.height(host) else { return };
@@ -395,9 +464,8 @@ impl State {
         if self.hello.as_ref() == Some(&key) {
             return;
         }
-        let msg = HelloMsg { radius: mod_api::VarInt(key.1) };
-        if let Ok(bytes) = mod_api::encode_payload(&msg, 64) {
-            let _ = host.queue_payload_to_server(&mod_api::PayloadId(net::CH_HELLO.into()), mod_api::PayloadBytes(bytes));
+        if host.has_channel(&mod_api::PayloadId(net::CH_HELLO.into())) {
+            send(host, net::CH_HELLO, &HelloMsg { radius: mod_api::VarInt(key.1) });
         }
         self.hello = Some(key);
     }
@@ -419,6 +487,25 @@ impl State {
         }
         atlas.save_book();
     }
+
+    /// Al llegar al destino se deja de seguir; el marcador se queda.
+    fn check_arrival(&mut self, host: &mut dyn ClientHost) {
+        let (Some((me, _)), Some(atlas)) = (pose(&*host), self.atlas.as_mut()) else { return };
+        let Some(id) = self.arrival.step(&atlas.book, host.dimension(), me) else { return };
+        if !self.was_alive || !flag(&*host, "arrival") {
+            return;
+        }
+        let name = atlas.book.get(id).map_or(String::new(), |w| w.name.clone());
+        atlas.book.target = None;
+        atlas.save_book();
+        let line = self.lang.with(&*host, "arrived", &name);
+        let _ = host.show_action_bar(mod_api::Text::literal(line));
+    }
+}
+
+/// El identificador del mundo que manda el servidor.
+pub fn receive_world(id: String) {
+    *ANSWER.lock().unwrap_or_else(|e| e.into_inner()) = Some(id);
 }
 
 /// Estructuras que manda el servidor.
@@ -434,27 +521,30 @@ pub fn receive_structures(msg: StructuresMsg) {
 
 pub fn tick(host: &mut dyn ClientHost) {
     with(|s| {
-        let place = world_place(&*host);
-        if place.as_ref().map(|p| &p.0) != s.world.as_ref() {
-            if s.world.is_some() {
-                s.leave(&*host);
-            }
-            if let Some((key, dir)) = place {
-                s.enter(&*host, key, dir);
-            }
-        }
-        let messages = std::mem::take(&mut *INBOX.lock().unwrap_or_else(|e| e.into_inner()));
+        s.clock += 1;
+        s.locate(&*host);
         let Some(atlas) = s.atlas.as_mut() else { return };
+        let messages = std::mem::take(&mut *INBOX.lock().unwrap_or_else(|e| e.into_inner()));
         for m in messages.iter().filter(|m| !m.dimension.is_empty() && m.dimension.len() < 128) {
             for st in m.structures() {
                 atlas.add_structure(&m.dimension, st);
             }
         }
-        s.clock += 1;
 
-        // La tecla abre el mapa (con el juego en marcha y sin otra pantalla).
-        if host.mod_screen().is_none() && host.consume_click(MOD_ID, KEY_OPEN) && host.playing() && host.mod_screen_open(MOD_ID) {
-            s.opened(&*host);
+        // Las teclas abren el mapa o apuntan dónde se está (con el juego en marcha y sin otra pantalla).
+        if host.mod_screen().is_none() {
+            let (map, mark) = (host.consume_click(MOD_ID, KEY_OPEN), host.consume_click(MOD_ID, KEY_MARK));
+            if (map || mark) && host.playing() && host.mod_screen_open(MOD_ID) {
+                s.opened(&*host);
+                if !map && let Some((p, _)) = pose(&*host) {
+                    s.screen.quick = true;
+                    s.screen.held = host.mod_key(MOD_ID, KEY_MARK).map(|k| k.0).filter(|k| host.is_key_down(k));
+                    s.create(&*host, block_of(p), host.dimension());
+                }
+            }
+        }
+        if s.screen.held.as_ref().is_some_and(|k| !host.is_key_down(k)) {
+            s.screen.held = None;
         }
         let open = is_open(&*host);
         if s.screen.open && !open {
@@ -468,6 +558,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         s.say_hello(&*host);
         s.explore(&*host);
         s.check_death(&*host);
+        s.check_arrival(host);
         s.refresh_tiles(host, open);
         if s.clock >= s.last_save + SAVE_EVERY {
             s.last_save = s.clock;
@@ -759,10 +850,15 @@ impl State {
                 self.screen.picked = None;
                 atlas.book.upsert(w);
                 atlas.save_book();
-                self.screen.editor = None;
+                self.close_editor();
             }
             Err(key) => e.error = Some(key),
         }
+    }
+
+    fn close_editor(&mut self) {
+        self.screen.editor = None;
+        self.screen.close |= std::mem::take(&mut self.screen.quick);
     }
 
     /// Cambia la dimensión que se ve, pasando el centro por la escala del Nether si hace falta.
@@ -913,7 +1009,7 @@ impl State {
             Hit::EditVisible => e.visible = !e.visible,
             Hit::EditHud => e.hud = !e.hud,
             Hit::Save => self.save_editor(),
-            Hit::Cancel => self.screen.editor = None,
+            Hit::Cancel => self.close_editor(),
             _ => return false,
         }
         true
@@ -1051,9 +1147,12 @@ pub fn key_pressed(host: &dyn ClientHost, event: &mut mod_api::ScreenKeyPressedP
     with(|s| {
         let escape = key == "key.keyboard.escape";
         let enter = matches!(key, "key.keyboard.enter" | "key.keyboard.keypad.enter");
+        if s.screen.held.as_deref() == Some(key) {
+            return Flow::Cancel;
+        }
         if s.screen.editor.is_some() {
             if escape {
-                s.screen.editor = None;
+                s.close_editor();
             } else if enter {
                 s.save_editor();
             } else if let Some(e) = s.screen.editor.as_mut() {
@@ -1099,12 +1198,18 @@ pub fn char_typed(host: &dyn ClientHost, event: &mut mod_api::ScreenCharTypedPre
     }
     let c = event.c;
     with(|s| {
+        if s.screen.held.is_some() {
+            return;
+        }
         if let Some(e) = s.screen.editor.as_mut() {
             e.fields.char_typed(host, c);
             e.error = None;
         } else if let Some((w, _)) = s.screen.search.as_mut() {
-            w.char_typed(host, c);
-            s.screen.scroll = 0.0;
+            // Mover el mapa con las letras no es buscar: la lista se queda donde está.
+            if w.focused().is_some() {
+                w.char_typed(host, c);
+                s.screen.scroll = 0.0;
+            }
         }
     });
     Flow::Cancel

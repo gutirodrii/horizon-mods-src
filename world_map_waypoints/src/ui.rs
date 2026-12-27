@@ -130,7 +130,6 @@ pub struct Editor {
     pub dimension: String,
     pub visible: bool,
     pub hud: bool,
-    death: bool,
     pub error: Option<&'static str>,
 }
 
@@ -171,7 +170,6 @@ impl Editor {
             dimension: w.dimension.clone(),
             visible: w.visible,
             hud: w.hud,
-            death: w.death,
             error: None,
         }
     }
@@ -192,6 +190,7 @@ impl Editor {
         }
     }
 
+    /// Uno de muerte que se edita pasa a ser del jugador: ya no se borra solo.
     pub fn build(&self, id: u32) -> Result<Waypoint, &'static str> {
         let v = self.ids.map(|i| self.fields.text_field(i).map_or("", |f| f.value()));
         let mut base = Waypoint::new(id, "", [0; 3], &self.dimension);
@@ -199,7 +198,6 @@ impl Editor {
         base.icon = self.icon;
         base.visible = self.visible;
         base.hud = self.hud;
-        base.death = self.death;
         build(v, base)
     }
 }

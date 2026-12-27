@@ -2,13 +2,14 @@
 //! cada tesela. No llama al juego; el disco y la pintura pasan por el hilo trabajador.
 //!
 //! Regla de oro: nunca se escribe en una región sin haber leído antes la del disco o saber que no
-//! existe. Mientras se lee, los chunks nuevos esperan.
+//! existe. Mientras se lee, los chunks nuevos esperan. Con los marcadores y las estructuras, igual: si su
+//! archivo no se puede leer, lo nuevo se queda en memoria hasta que se pueda sumar a lo que había.
 use crate::paint::{self, Hood, Overview, OVERVIEW_LEVEL};
 use crate::region::{self, ChunkScan, Key, Region};
 use crate::structures::{self, Structure};
 use crate::tiles::TileKey;
 use crate::waypoints::{self, Book};
-use crate::worker::{self, Done, Job, Loaded, Source, Worker};
+use crate::worker::{self, Done, Job, Loaded, Source, What, Worker};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -40,6 +41,10 @@ struct OverviewSlot {
     from: u64,
     stamp: u64,
     pending: bool,
+    /// La región cambió y salió de memoria mientras se resumía: el resultado ya no vale.
+    outdated: bool,
+    /// No volver a intentarlo antes de este tick (falló).
+    retry: u64,
     at: u64,
     used: u64,
 }
@@ -49,6 +54,8 @@ pub struct Dim {
     dir: PathBuf,
     pub structures: Vec<Structure>,
     structures_dirty: bool,
+    /// `structures.txt` existe pero no se pudo leer.
+    structures_locked: bool,
     /// Regiones que tienen archivo.
     on_disk: HashSet<Key>,
     regions: HashMap<Key, Slot>,
@@ -66,6 +73,8 @@ pub struct Atlas {
     overview_jobs: usize,
     pub book: Book,
     book_dirty: bool,
+    /// `waypoints.txt` existe pero no se pudo leer: `book` solo tiene lo creado desde entonces.
+    book_locked: bool,
 }
 
 /// Lo que falta para pintar una tesela.
@@ -97,19 +106,40 @@ impl Dim {
             .flatten()
             .filter_map(|e| region::parse_file_name(&e.ok()?.file_name().to_string_lossy()))
             .collect();
-        let structures = std::fs::read_to_string(dir.join("structures.txt")).map(|t| structures::decode(&t)).unwrap_or_default();
-        Dim {
+        let mut d = Dim {
             id: id.to_owned(),
             dir,
-            structures,
+            structures: Vec::new(),
             structures_dirty: false,
+            structures_locked: true,
             on_disk,
             regions: HashMap::new(),
             overviews: HashMap::new(),
             loading: HashSet::new(),
             retry_at: HashMap::new(),
             waiting: HashMap::new(),
+        };
+        d.unlock_structures();
+        d
+    }
+
+    fn structures_path(&self) -> PathBuf {
+        self.dir.join("structures.txt")
+    }
+
+    /// Lee las estructuras guardadas, si aún no se pudo, y les suma las vistas entre tanto.
+    fn unlock_structures(&mut self) -> bool {
+        if self.structures_locked
+            && let Ok(stored) = worker::read_text(&self.structures_path())
+        {
+            self.structures_locked = false;
+            let seen = std::mem::take(&mut self.structures);
+            self.structures = stored.map(|(t, _)| structures::decode(&t)).unwrap_or_default();
+            for s in seen {
+                self.structures_dirty |= structures::add(&mut self.structures, s);
+            }
         }
+        !self.structures_locked
     }
 
     fn exists(&self, key: Key) -> bool {
@@ -148,8 +178,38 @@ impl Atlas {
             })
             .collect();
         dims.sort_by(|a, b| a.id.cmp(&b.id));
-        let book = load_book(&dir);
-        Atlas { dir, worker: Worker::start(), dims, stamp: 0, overview_jobs: 0, book, book_dirty: false }
+        let mut a = Atlas {
+            dir,
+            worker: Worker::start(),
+            dims,
+            stamp: 0,
+            overview_jobs: 0,
+            book: Book { next_id: provisional_id(), ..Book::default() },
+            book_dirty: false,
+            book_locked: true,
+        };
+        a.unlock_book();
+        a
+    }
+
+    fn book_path(&self) -> PathBuf {
+        self.dir.join("waypoints.txt")
+    }
+
+    /// Lee los marcadores guardados, si aún no se pudo, y les suma los creados entre tanto.
+    fn unlock_book(&mut self) -> bool {
+        if self.book_locked {
+            match load_book(&self.book_path()) {
+                Ok((stored, clean)) => {
+                    self.book_locked = false;
+                    let made = std::mem::replace(&mut self.book, stored);
+                    self.book_dirty |= !clean || !made.list.is_empty();
+                    self.book.absorb(made);
+                }
+                Err(e) => eprintln!("[world_map_waypoints] no se pueden leer los marcadores, se reintenta: {e}"),
+            }
+        }
+        !self.book_locked
     }
 
     pub fn dims(&self) -> &[Dim] {
@@ -174,8 +234,11 @@ impl Atlas {
 
     /// Guarda los marcadores ya, en el hilo trabajador.
     pub fn save_book(&mut self) {
-        self.book_dirty = false;
-        self.worker.send(Job::Text { path: self.dir.join("waypoints.txt"), text: waypoints::encode(&self.book) });
+        self.book_dirty = true;
+        if self.unlock_book() {
+            self.book_dirty = false;
+            self.worker.send(Job::Text { what: What::Book, path: self.book_path(), text: waypoints::encode(&self.book) });
+        }
     }
 
     pub fn touch_book(&mut self) {
@@ -323,7 +386,7 @@ impl Atlas {
             Some(r) => o.from != r,
             None => o.stamp == 0,
         };
-        if o.pending || !stale || (o.stamp != 0 && now < o.at + OVERVIEW_EVERY) || self.overview_jobs >= MAX_OVERVIEW_JOBS {
+        if o.pending || !stale || now < o.retry || (o.stamp != 0 && now < o.at + OVERVIEW_EVERY) || self.overview_jobs >= MAX_OVERVIEW_JOBS {
             return;
         }
         if rev.is_none() && !d.on_disk.contains(&key) {
@@ -377,15 +440,35 @@ impl Atlas {
                 Done::Overview { dim, key, rev, overview } => {
                     self.overview_jobs = self.overview_jobs.saturating_sub(1);
                     let stamp = self.next_stamp();
-                    let o = self.dims[usize::from(dim)].overviews.entry(key).or_default();
+                    let overviews = &mut self.dims[usize::from(dim)].overviews;
+                    let o = overviews.entry(key).or_default();
+                    if o.outdated {
+                        overviews.remove(&key);
+                        continue;
+                    }
                     o.pending = false;
                     o.at = now;
+                    if overview.is_none() {
+                        o.retry = now + RETRY;
+                        continue;
+                    }
                     o.stamp = stamp;
                     if rev != 0 || o.from == 0 {
                         o.from = rev;
                         o.overview = overview.or(o.overview.take());
                     }
                 }
+                Done::NoRegion { dim, key } => {
+                    self.overview_jobs = self.overview_jobs.saturating_sub(1);
+                    let d = &mut self.dims[usize::from(dim)];
+                    d.overviews.remove(&key);
+                    if !d.regions.contains_key(&key) {
+                        d.on_disk.remove(&key);
+                    }
+                }
+                // Si no se pudo escribir, se repite al guardar la próxima vez.
+                Done::Wrote { what: What::Book, ok } => self.book_dirty |= !ok,
+                Done::Wrote { what: What::Structures(dim), ok } => self.dims[usize::from(dim)].structures_dirty |= !ok,
                 Done::Saved { dim, key, rev, ok } => {
                     if let Some(s) = self.dims[usize::from(dim)].regions.get_mut(&key) {
                         if s.saving == Some(rev) {
@@ -419,8 +502,9 @@ impl Atlas {
                     });
                 }
             }
-            if std::mem::take(&mut d.structures_dirty) {
-                self.worker.send(Job::Text { path: d.dir.join("structures.txt"), text: structures::encode(&d.structures) });
+            if d.unlock_structures() && std::mem::take(&mut d.structures_dirty) {
+                let (what, path) = (What::Structures(ix as u16), d.structures_path());
+                self.worker.send(Job::Text { what, path, text: structures::encode(&d.structures) });
             }
         }
         if self.book_dirty {
@@ -430,6 +514,7 @@ impl Atlas {
 
     /// Libera las regiones que hace más que no se usan y ya están guardadas.
     pub fn trim(&mut self, now: u64) {
+        self.unlock_book();
         let mut idle: Vec<(u64, usize, Key)> = Vec::new();
         let mut total = 0;
         for (ix, d) in self.dims.iter().enumerate() {
@@ -444,7 +529,16 @@ impl Atlas {
         if total > MAX_REGIONS {
             idle.sort_unstable();
             for (_, ix, key) in idle.into_iter().take(total - MAX_REGIONS) {
-                self.dims[ix].regions.remove(&key);
+                let d = &mut self.dims[ix];
+                let rev = d.regions.remove(&key).map(|s| s.rev);
+                // Un resumen de antes del último cambio no se podría distinguir de uno bueno.
+                if let Some(o) = d.overviews.get_mut(&key).filter(|o| Some(o.from) != rev || o.pending) {
+                    if o.pending {
+                        o.outdated = true;
+                    } else {
+                        d.overviews.remove(&key);
+                    }
+                }
             }
         }
         for d in &mut self.dims {
@@ -465,23 +559,52 @@ impl Atlas {
             self.collect(0, usize::MAX);
         }
         self.save();
-        self.worker.finish();
+        // Último intento con lo que no se pudo escribir: después ya no hay otro.
+        let Atlas { worker, book, mut book_dirty, book_locked, mut dims, dir, .. } = self;
+        for done in worker.finish() {
+            match done {
+                Done::Wrote { what: What::Book, ok } => book_dirty = !ok,
+                Done::Wrote { what: What::Structures(d), ok } => dims[usize::from(d)].structures_dirty = !ok,
+                Done::Saved { dim, key, rev, ok: true } => {
+                    if let Some(s) = dims[usize::from(dim)].regions.get_mut(&key) {
+                        s.saved = s.saved.max(rev);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let write = |path: PathBuf, bytes: &[u8]| worker::report(&path, worker::write_patiently(&path, bytes));
+        if book_dirty && !book_locked {
+            write(dir.join("waypoints.txt"), waypoints::encode(&book).as_bytes());
+        }
+        for d in &dims {
+            if d.structures_dirty && !d.structures_locked {
+                write(d.structures_path(), structures::encode(&d.structures).as_bytes());
+            }
+            for (key, s) in d.regions.iter().filter(|(_, s)| s.rev != s.saved) {
+                write(d.dir.join(region::file_name(*key)), &s.region.encode());
+            }
+        }
     }
 }
 
-/// Los marcadores del mundo. Un archivo que no se puede leer se aparta en vez de pisarlo.
-fn load_book(dir: &Path) -> Book {
-    let path = dir.join("waypoints.txt");
-    match std::fs::read(&path) {
-        Ok(bytes) => match String::from_utf8(bytes) {
-            Ok(text) => waypoints::decode(&text),
-            Err(_) => {
-                let _ = worker::set_aside(&path);
-                Book::default()
-            }
-        },
-        Err(_) => Book::default(),
+/// Primer id de los marcadores creados sin haber podido leer los guardados: lejos de los que ya existan,
+/// para que editar uno nunca pise otro.
+fn provisional_id() -> u32 {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    1_000_000_000 + (secs % 2_000_000_000) as u32
+}
+
+/// Los marcadores guardados y si su archivo estaba entero. De uno dañado se saca lo que se entienda y se
+/// conserva una copia; si no se puede leer (o copiar) ahora, `Err`: no hay que escribir encima.
+fn load_book(path: &Path) -> std::io::Result<(Book, bool)> {
+    let Some((text, garbled)) = worker::read_text(path)? else { return Ok((Book::default(), true)) };
+    let (book, whole) = waypoints::decode_checked(&text);
+    let clean = whole && !garbled;
+    if !clean {
+        worker::keep_copy(path)?;
     }
+    Ok((book, clean))
 }
 
 /// Nombre de carpeta para un servidor: legible y distinto para cada dirección.
@@ -642,5 +765,76 @@ mod tests {
         assert_eq!(folder_dimension("waypoints.txt"), None);
         assert_eq!(server_folder("Play.Example.com:25565"), "mp_play.example.com+25565");
         assert_ne!(server_folder("a_b"), server_folder("a/b"));
+    }
+
+    /// Un archivo que otro programa tiene cogido (antivirus, sincronización).
+    #[cfg(windows)]
+    fn lock(path: &Path) -> std::fs::File {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new().read(true).write(true).share_mode(0).open(path).unwrap()
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn an_unreadable_book_is_never_overwritten() {
+        let dir = temp("red1");
+        let mut a = Atlas::open(dir.clone());
+        let id = a.book.fresh_id();
+        a.book.upsert(waypoints::Waypoint::new(id, "Casa", [1, 2, 3], "minecraft:overworld"));
+        a.save_book();
+        a.close();
+        let held = lock(&dir.join("waypoints.txt"));
+        let mut a = Atlas::open(dir.clone());
+        drop(held);
+        let id = a.book.fresh_id();
+        a.book.upsert(waypoints::Waypoint::new(id, "Mina", [1, 2, 3], "minecraft:overworld"));
+        a.save_book();
+        a.close();
+        let names: Vec<String> = Atlas::open(dir.clone()).book.list.iter().map(|w| w.name.clone()).collect();
+        assert_eq!(names.len(), 2, "queda {names:?}");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_failed_write_is_repeated() {
+        let dir = temp("red2");
+        let mut a = Atlas::open(dir.clone());
+        a.save_book();
+        until(&mut a, &mut 0, |_, _| dir.join("waypoints.txt").exists());
+        let held = lock(&dir.join("waypoints.txt"));
+        let id = a.book.fresh_id();
+        a.book.upsert(waypoints::Waypoint::new(id, "Casa", [1, 2, 3], "minecraft:overworld"));
+        a.save_book();
+        std::thread::sleep(Duration::from_millis(400));
+        drop(held);
+        a.close();
+        assert_eq!(Atlas::open(dir.clone()).book.list.len(), 1, "el marcador no llegó al disco");
+    }
+
+    #[test]
+    fn an_old_overview_does_not_outlive_its_region() {
+        let dir = temp("red3");
+        let mut a = Atlas::open(dir.clone());
+        a.dim("minecraft:overworld");
+        let mut now = 1;
+        let far = tile(2, 0, 0);
+        let pixel = |a: &mut Atlas, now: &mut u64| {
+            let mut sig = 0;
+            until(a, now, |a, now| { a.collect(now, 9); match a.want(&far, now) { Want::Ready(s) => { sig = s; true } _ => false } });
+            a.paint(far, sig);
+            let mut got = None;
+            until(a, now, |a, now| { got = a.collect(now, 9).pop(); got.is_some() });
+            got.unwrap().2.unwrap()[(2 + 2 * 128) * 4]
+        };
+        a.put_chunk(0, (0, 0), flat(0x202020, 64, 0, "p"), now);
+        assert_eq!(pixel(&mut a, &mut now), 0x20);
+        // Se edita de cerca y la región sale de memoria antes de volver a mirar de lejos.
+        a.put_chunk(0, (0, 0), flat(0xE0E0E0, 64, 0, "p"), now);
+        a.save();
+        for i in 1..MAX_REGIONS as i32 + 5 { a.put_chunk(0, (i * 16, 0), flat(1, 64, 0, "p"), now + 500); }
+        until(&mut a, &mut now, |a, now| { a.collect(now, 9); a.trim(now + 100); !a.dims()[0].regions.contains_key(&(0, 0)) });
+        now += 500;
+        for _ in 0..50 { now += 10; a.collect(now, 9); a.want(&far, now); std::thread::sleep(Duration::from_millis(5)); }
+        assert_eq!(pixel(&mut a, &mut now), 0xE0, "de lejos se sigue viendo lo viejo");
     }
 }

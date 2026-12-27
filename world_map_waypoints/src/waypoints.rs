@@ -104,6 +104,20 @@ impl Book {
         }
     }
 
+    /// Suma los marcadores de otro libro; si un id ya está cogido, el que llega toma uno nuevo.
+    pub fn absorb(&mut self, other: Book) {
+        for mut w in other.list {
+            let old = w.id;
+            if self.get(old).is_some() {
+                w.id = self.fresh_id();
+            }
+            if other.target == Some(old) {
+                self.target = Some(w.id);
+            }
+            self.list.push(w);
+        }
+    }
+
     pub fn remove(&mut self, id: u32) {
         self.list.retain(|w| w.id != id);
         if self.target == Some(id) {
@@ -111,7 +125,7 @@ impl Book {
         }
     }
 
-    /// Un waypoint de muerte nuevo; quita los más viejos si hay demasiados.
+    /// Un waypoint de muerte nuevo; quita los más viejos si hay demasiados, menos el que se esté siguiendo.
     pub fn add_death(&mut self, pos: [i32; 3], dimension: &str, label: &str) -> u32 {
         let id = self.fresh_id();
         let mut w = Waypoint::new(id, label, pos, dimension);
@@ -119,7 +133,7 @@ impl Book {
         w.color = COLORS[0];
         w.death = true;
         self.list.push(w);
-        let deaths: Vec<u32> = self.list.iter().filter(|w| w.death).map(|w| w.id).collect();
+        let deaths: Vec<u32> = self.list.iter().filter(|w| w.death && self.target != Some(w.id)).map(|w| w.id).collect();
         if deaths.len() > MAX_DEATHS {
             for old in &deaths[..deaths.len() - MAX_DEATHS] {
                 self.remove(*old);
@@ -131,6 +145,37 @@ impl Book {
     /// El destino, solo si está en `dimension`: uno de otra dimensión no se navega.
     pub fn active_target(&self, dimension: &str) -> Option<&Waypoint> {
         self.target.and_then(|id| self.get(id)).filter(|w| w.dimension == dimension)
+    }
+}
+
+/// Cuándo se ha llegado al destino: hay que haber estado lejos de él, para que elegir uno que está al lado
+/// (o morirse) no cuente como llegar.
+#[derive(Clone, Debug, Default)]
+pub struct Arrival {
+    following: Option<(u32, [i32; 3])>,
+    away: bool,
+}
+
+impl Arrival {
+    const AWAY: f64 = 16.0;
+    const NEAR: f64 = 5.0;
+    /// En altura, más margen: el marcador puede estar en el tejado o en la entrada.
+    const NEAR_Y: f64 = 8.0;
+
+    /// El destino al que se acaba de llegar.
+    pub fn step(&mut self, book: &Book, dimension: &str, me: [f64; 3]) -> Option<u32> {
+        let target = book.target.and_then(|id| book.get(id));
+        let now = target.map(|w| (w.id, w.pos));
+        if self.following != now {
+            *self = Arrival { following: now, away: false };
+        }
+        let w = target?;
+        if w.dimension != dimension || distance(me, w.pos) > Self::AWAY || (me[1] - f64::from(w.pos[1])).abs() > Self::AWAY {
+            self.away = true;
+            return None;
+        }
+        let here = distance(me, w.pos) <= Self::NEAR && (me[1] - f64::from(w.pos[1])).abs() <= Self::NEAR_Y;
+        (self.away && here).then_some(w.id)
     }
 }
 
@@ -297,6 +342,13 @@ pub fn encode(book: &Book) -> String {
 }
 
 pub fn decode(text: &str) -> Book {
+    decode_checked(text).0
+}
+
+/// Además dice si el archivo está entero: `false` si había marcadores que no se entienden o si no parece
+/// un archivo de marcadores.
+pub fn decode_checked(text: &str) -> (Book, bool) {
+    let mut written = 0;
     let mut book = Book::default();
     let mut cur: Option<Waypoint> = None;
     let flush = |cur: &mut Option<Waypoint>, book: &mut Book| {
@@ -318,6 +370,7 @@ pub fn decode(text: &str) -> Book {
         }
         let Some((k, v)) = line.split_once('=') else { continue };
         if k == "id" {
+            written += 1;
             flush(&mut cur, &mut book);
             if let Ok(id) = v.parse() {
                 cur = Some(Waypoint::new(id, "", [0, 0, 0], ""));
@@ -354,12 +407,72 @@ pub fn decode(text: &str) -> Book {
     if book.target.is_some_and(|t| book.get(t).is_none()) {
         book.target = None;
     }
-    book
+    let known = written > 0 || text.trim().is_empty() || text.contains("next_id=");
+    let whole = known && written == book.list.len();
+    (book, whole)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arriving_needs_a_journey() {
+        let mut b = Book::default();
+        b.upsert(Waypoint::new(1, "Casa", [0, 64, 0], "o"));
+        b.upsert(Waypoint::new(2, "Mina", [100, 20, 0], "o"));
+        let mut a = Arrival::default();
+        assert_eq!(a.step(&b, "o", [0.0, 64.0, 0.0]), None);
+        b.target = Some(1);
+        // Elegido estando al lado: aún no se ha viajado.
+        assert_eq!(a.step(&b, "o", [1.0, 64.0, 0.0]), None);
+        assert_eq!(a.step(&b, "o", [40.0, 64.0, 0.0]), None);
+        assert_eq!(a.step(&b, "o", [10.0, 64.0, 0.0]), None);
+        assert_eq!(a.step(&b, "o", [2.0, 66.0, 1.0]), Some(1));
+        // Pasar por encima de una mina no es llegar a ella.
+        b.target = Some(2);
+        assert_eq!(a.step(&b, "o", [100.0, 70.0, 0.0]), None);
+        assert_eq!(a.step(&b, "o", [100.0, 21.0, 0.0]), Some(2));
+        // Venir de otra dimensión también es viajar.
+        b.target = Some(1);
+        assert_eq!(a.step(&b, "n", [0.0, 64.0, 0.0]), None);
+        assert_eq!(a.step(&b, "o", [0.0, 64.0, 0.0]), Some(1));
+    }
+
+    #[test]
+    fn the_death_being_followed_is_not_dropped() {
+        let mut b = Book::default();
+        let first = b.add_death([0; 3], "o", "1");
+        b.target = Some(first);
+        for i in 0..8 {
+            b.add_death([i; 3], "o", "x");
+        }
+        assert!(b.get(first).is_some());
+        assert_eq!(b.target, Some(first));
+        assert_eq!(b.list.len(), MAX_DEATHS + 1);
+    }
+
+    #[test]
+    fn a_damaged_file_is_noticed() {
+        let mut b = Book::default();
+        b.add_death([0; 3], "o", "1");
+        let text = encode(&b);
+        assert!(decode_checked(&text).1);
+        assert!(decode_checked(&encode(&Book::default())).1);
+        assert!(!decode_checked(&format!("{text}\nid=9\nname=sin dimension\n")).1);
+        assert!(!decode_checked("\0\0\0\0").1);
+    }
+
+    #[test]
+    fn two_books_are_joined_without_clashes() {
+        let mut a = Book::default();
+        a.upsert(Waypoint::new(1, "a", [0; 3], "o"));
+        let mut b = Book { target: Some(1), ..Book::default() };
+        b.upsert(Waypoint::new(1, "b", [1; 3], "o"));
+        a.absorb(b);
+        assert_eq!(a.list.len(), 2);
+        assert_eq!(a.get(a.target.unwrap()).unwrap().name, "b");
+    }
 
     fn sample() -> Book {
         let mut b = Book::default();

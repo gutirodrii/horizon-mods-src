@@ -1,5 +1,6 @@
 {
   "key.world_map_waypoints.open": "Open world map",
+  "key.world_map_waypoints.mark": "Mark where I am",
   "world_map_waypoints.setting.explore_radius": "Exploration radius",
   "world_map_waypoints.setting.explore_radius.tooltip": "Chunks around the player added to the map while exploring. Anything further stays undiscovered.",
   "world_map_waypoints.setting.hud": "Navigation HUD",
@@ -14,7 +15,10 @@
   "world_map_waypoints.hud_position.top_left": "Top left",
   "world_map_waypoints.hud_position.top_right": "Top right",
   "world_map_waypoints.setting.death_waypoints": "Death waypoint",
-  "world_map_waypoints.setting.death_waypoints.tooltip": "Creates a waypoint where you die (the last 5 are kept).",
+  "world_map_waypoints.setting.death_waypoints.tooltip": "Creates a waypoint where you die. The last 5 are kept; edit one and it stays for good.",
+  "world_map_waypoints.setting.arrival": "Arrive at the destination",
+  "world_map_waypoints.setting.arrival.tooltip": "The destination clears itself when you get there. The waypoint stays.",
+  "world_map_waypoints.arrived": "You have arrived: %s",
   "world_map_waypoints.title": "Waypoints",
   "world_map_waypoints.search": "Search…",
   "world_map_waypoints.add_here": "Mark here",

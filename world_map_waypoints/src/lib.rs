@@ -6,9 +6,9 @@
 //!   mundo y `worker` es el hilo que lee, escribe y pinta.
 //! - Enseñar: `paint` pinta teselas, `tiles` reparte las texturas, `view` es el zoom, `ui` la pantalla,
 //!   `hud` la brújula y los marcadores en el mundo.
-//! - Los marcadores (`waypoints`) viven en el cliente, por mundo.
-//! - El servidor, si tiene el mod, cuenta qué estructuras ha visto el jugador (`server`, `net`,
-//!   `structures`). Sin él, el resto funciona igual.
+//! - Los marcadores (`waypoints`) viven en el cliente, por mundo; `session` decide qué mundo es.
+//! - El servidor, si tiene el mod, dice qué mundo es y qué estructuras ha visto el jugador (`server`, `net`,
+//!   `structures`). Sin él, el resto funciona igual, y un servidor con el mod deja entrar a quien no lo tiene.
 //! - Nada en el mod teletransporta.
 pub mod atlas;
 pub mod blocks;
@@ -22,6 +22,7 @@ pub mod paint;
 pub mod region;
 pub mod scan;
 mod server;
+pub mod session;
 pub mod structures;
 pub mod tiles;
 pub mod ui;
@@ -33,16 +34,24 @@ use mod_api::{
     self, ClientHost, Flow, Hooks, IPayloadContext, KeyConflictContext, KeyRegistration, Registrar, RegistrationContext,
     ServerHost, SettingSpec,
 };
-use net::{HelloMsg, StructuresMsg, CH_HELLO, CH_STRUCTURES};
+use net::{AskWorldMsg, HelloMsg, StructuresMsg, WorldMsg, CH_ASK_WORLD, CH_HELLO, CH_STRUCTURES, CH_WORLD};
 
 pub const MOD_ID: &str = "world_map_waypoints";
 /// Id de la tecla que abre el mapa, dentro del mod.
 pub const KEY_OPEN: &str = "open";
 const DEFAULT_KEY: &str = "key.keyboard.m";
+/// La que apunta un marcador donde se está.
+pub const KEY_MARK: &str = "mark";
+const DEFAULT_MARK: &str = "key.keyboard.n";
 
 fn handle_hello(msg: HelloMsg, cx: &mut dyn IPayloadContext) -> Result<(), String> {
     let player = cx.player().map_err(|e| format!("{e:?}"))?;
     server::hello(player, msg.radius.0);
+    Ok(())
+}
+
+fn handle_ask(_: AskWorldMsg, cx: &mut dyn IPayloadContext) -> Result<(), String> {
+    server::ask_world(cx.player().map_err(|e| format!("{e:?}"))?);
     Ok(())
 }
 
@@ -54,6 +63,9 @@ impl Hooks for Mod {
     fn register(&self, r: &mut dyn Registrar, cx: &RegistrationContext) {
         r.register_key_mapping(
             KeyRegistration::new(KEY_OPEN, DEFAULT_KEY).label("key.world_map_waypoints.open").context(KeyConflictContext::InGame),
+        );
+        r.register_key_mapping(
+            KeyRegistration::new(KEY_MARK, DEFAULT_MARK).label("key.world_map_waypoints.mark").context(KeyConflictContext::InGame),
         );
         let text = |key: &str| format!("world_map_waypoints.{key}");
         let toggle = |key: &str| {
@@ -83,6 +95,7 @@ impl Hooks for Mod {
             )
             .tooltip(text("setting.hud_position.tooltip")),
             toggle("death_waypoints"),
+            toggle("arrival"),
         ];
         for s in settings {
             if let Err(e) = r.register_setting(s) {
@@ -90,13 +103,20 @@ impl Hooks for Mod {
             }
         }
         let mut payloads = r.payload_handlers();
-        let mut view = payloads.registrar("1");
+        // Opcional: sin esto, con el mod puesto no se podría entrar en un servidor que no lo tenga.
+        let mut view = payloads.registrar("1").optional();
         view.play_to_server_typed::<HelloMsg>(mod_api::PayloadId(CH_HELLO.into()), handle_hello);
         let token = view.play_to_client_typed::<StructuresMsg>(mod_api::PayloadId(CH_STRUCTURES.into()), |msg, _| {
             client::receive_structures(msg);
             Ok(())
         });
         let _ = server::STRUCTURES.set(token);
+        view.play_to_server_typed::<AskWorldMsg>(mod_api::PayloadId(CH_ASK_WORLD.into()), handle_ask);
+        let token = view.play_to_client_typed::<WorldMsg>(mod_api::PayloadId(CH_WORLD.into()), |msg, _| {
+            client::receive_world(msg.id);
+            Ok(())
+        });
+        let _ = server::WORLD.set(token);
     }
 
     // --- Servidor -------------------------------------------------------------------------

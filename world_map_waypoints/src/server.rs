@@ -1,7 +1,9 @@
-//! Lado servidor (opcional): cuenta a cada jugador con el mod qué estructuras ha tenido a la vista.
+//! Lado servidor (opcional): dice a los invitados qué mundo es y cuenta a cada jugador con el mod qué
+//! estructuras ha tenido a la vista.
 //! Solo mira chunks ya cargados cerca de él, cada uno una vez, y no revela nada enterrado: las minas,
 //! las fortalezas o los tesoros salen cuando el jugador está dentro.
-use crate::net::{clamp_radius, StructuresMsg, MAX_PER_MSG};
+use crate::net::{clamp_radius, StructuresMsg, WorldMsg, MAX_PER_MSG};
+use crate::session;
 use crate::structures::Structure;
 use mod_api::{EntityRef, Heightmap, LevelRef, PlayerRef, ServerHost};
 use std::collections::{HashMap, HashSet};
@@ -30,11 +32,14 @@ struct Sub {
 #[derive(Default)]
 struct State {
     subs: HashMap<PlayerRef, Sub>,
+    /// Quién ha preguntado qué mundo es.
+    asked: Vec<PlayerRef>,
     clock: u32,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 pub static STRUCTURES: OnceLock<mod_api::ToClient<StructuresMsg>> = OnceLock::new();
+pub static WORLD: OnceLock<mod_api::ToClient<WorldMsg>> = OnceLock::new();
 
 fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
     let mut g = STATE.lock().unwrap_or_else(|e| e.into_inner());
@@ -46,6 +51,24 @@ pub fn hello(player: PlayerRef, radius: i32) {
     with(|s| s.subs.entry(player).or_default().radius = clamp_radius(radius));
 }
 
+/// Un invitado pregunta qué mundo es; se le contesta en el siguiente tick.
+pub fn ask_world(player: PlayerRef) {
+    with(|s| {
+        if !s.asked.contains(&player) {
+            s.asked.push(player);
+        }
+    });
+}
+
+fn answer(host: &mut dyn ServerHost) {
+    let asked = with(|s| std::mem::take(&mut s.asked));
+    let Some(token) = WORLD.get().filter(|_| !asked.is_empty()) else { return };
+    let id = session::encode_id(host.level("minecraft:overworld").and_then(|l| l.world_uid(&*host)));
+    for player in asked {
+        let _ = token.send(host, player, &WorldMsg { id: id.clone() });
+    }
+}
+
 pub fn stopped() {
     *STATE.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
@@ -55,6 +78,7 @@ pub fn buried(id: &str) -> bool {
 }
 
 pub fn tick(host: &mut dyn ServerHost) {
+    answer(host);
     let due = with(|s| {
         s.clock = s.clock.wrapping_add(1);
         s.clock % PERIOD == 0 && !s.subs.is_empty()

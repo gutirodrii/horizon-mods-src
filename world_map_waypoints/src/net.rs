@@ -1,15 +1,32 @@
-//! Mensajes entre cliente y servidor. Solo sirven para las estructuras: el mapa y los waypoints
-//! viven en el cliente y funcionan aunque el servidor no tenga el mod.
+//! Mensajes entre cliente y servidor: las estructuras vistas y qué mundo es. El mapa y los marcadores viven
+//! en el cliente y funcionan aunque el servidor no tenga el mod, así que todos los canales son opcionales:
+//! uno obligatorio cierra la puerta a quien no lo tenga. (Con la 0.2.1 en el otro lado no se entra: era
+//! `side = "both"` y pide su misma versión.)
+//! Un mensaje publicado no cambia de campos, para que convivan versiones; lo nuevo va en mensajes nuevos.
 use crate::structures::Structure;
 use mod_api::VarInt;
 
 pub const CH_HELLO: &str = "world_map_waypoints:hello";
 pub const CH_STRUCTURES: &str = "world_map_waypoints:structures";
+pub const CH_ASK_WORLD: &str = "world_map_waypoints:ask_world";
+pub const CH_WORLD: &str = "world_map_waypoints:world";
 
 /// El cliente avisa de que tiene el mod y de su radio de exploración (en chunks).
 #[derive(mod_api::PayloadCodec)]
 pub struct HelloMsg {
     pub radius: VarInt,
+}
+
+/// Un invitado pregunta qué mundo es.
+#[derive(mod_api::PayloadCodec)]
+pub struct AskWorldMsg {
+    pub version: VarInt,
+}
+
+/// El identificador del mundo en hexadecimal; vacío si no tiene.
+#[derive(mod_api::PayloadCodec)]
+pub struct WorldMsg {
+    pub id: String,
 }
 
 /// Trozos de estructura que el jugador ha tenido a la vista, en listas paralelas.
@@ -59,6 +76,17 @@ pub fn clamp_radius(r: i32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Un canal obligatorio impide entrar en servidores sin el mod (y a ellos, en los que lo tienen).
+    #[test]
+    fn no_channel_is_required() {
+        let code = include_str!("lib.rs");
+        let views: Vec<&str> = code.lines().filter(|l| l.contains(".registrar(")).collect();
+        assert!(!views.is_empty());
+        assert!(views.iter().all(|l| l.contains(".optional()")), "{views:?}");
+        // Y con `side = "both"` el juego compara las listas de mods y tampoco deja entrar.
+        assert!(include_str!("../horizon-mod.toml").lines().any(|l| l == "side = \"client\""));
+    }
 
     #[test]
     fn structures_survive_the_message() {

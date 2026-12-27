@@ -106,6 +106,11 @@ pub fn blend(parts: &[([f32; 3], f32, f32, i32)]) -> Option<(u32, i32)> {
 }
 
 impl Blocks {
+    /// Con qué recursos se hizo la tabla de colores.
+    pub fn version(&self) -> Option<u64> {
+        self.version
+    }
+
     /// Avanza un poco la preparación. `true` cuando la tabla está lista.
     pub fn step(&mut self, host: &dyn ClientHost) -> bool {
         let version = host.block_sprites_version();
